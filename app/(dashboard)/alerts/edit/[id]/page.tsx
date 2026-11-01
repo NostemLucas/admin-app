@@ -27,9 +27,9 @@ import {
 import { MarkdownField } from "@/components/markdown-field";
 import {
   ALERT_TYPES,
-  SEVERITIES,
+  SEVERITY_OPTIONS,
   alertSchema,
-  toSourceUrlsArray,
+  toAlertPayload,
   type AlertFormData,
 } from "@/lib/alert-schema";
 
@@ -52,10 +52,7 @@ export default function AlertEditPage() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit((data) =>
-            onFinish({
-              ...data,
-              sourceUrls: toSourceUrlsArray(data.sourceUrls),
-            } as unknown as AlertFormData),
+            onFinish(toAlertPayload(data) as unknown as AlertFormData).catch(() => undefined),
           )}
           className="flex flex-col gap-6"
         >
@@ -186,9 +183,9 @@ export default function AlertEditPage() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {SEVERITIES.map((s) => (
-                              <SelectItem key={s} value={s}>
-                                {s}
+                            {SEVERITY_OPTIONS.map((s) => (
+                              <SelectItem key={s.value} value={s.value}>
+                                {s.label}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -203,7 +200,7 @@ export default function AlertEditPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Detalle técnico</CardTitle>
-                  <CardDescription>Opcional, para vulnerabilidades con CVE asociado.</CardDescription>
+                  <CardDescription>CVE y CVSS son obligatorios cuando el tipo es Alerta.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-5">
                   <FormField
@@ -213,7 +210,7 @@ export default function AlertEditPage() {
                       <FormItem>
                         <FormLabel>CVE ID</FormLabel>
                         <FormControl>
-                          <Input placeholder="CVE-2026-12345" {...field} />
+                          <Input placeholder="CVE-2026-12345" {...field} value={field.value ?? ""} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -251,7 +248,7 @@ export default function AlertEditPage() {
                       <FormItem>
                         <FormLabel>CVSS Vector</FormLabel>
                         <FormControl>
-                          <Input placeholder="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" {...field} />
+                          <Input placeholder="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" {...field} value={field.value ?? ""} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

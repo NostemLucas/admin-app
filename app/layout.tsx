@@ -12,6 +12,7 @@ const sora = Sora({ variable: "--font-sora", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Panel Admin · AGETIC CSIRT",
   description: "Gestión de alertas y publicaciones del portal CSIRT.",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({

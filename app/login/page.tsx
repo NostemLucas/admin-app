@@ -40,11 +40,6 @@ export default function LoginPage() {
             incidentes.
           </p>
         </div>
-
-        <div className="relative flex items-center gap-2 text-xs text-zinc-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_0_3px_rgba(34,197,94,0.25)]" />
-          Estado de Authentik: operativo
-        </div>
       </div>
 
       <div className="flex flex-1 items-center justify-center bg-background p-8">

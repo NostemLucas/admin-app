@@ -1,16 +1,14 @@
 import type { DataProvider, CrudSorting, CrudFilters } from "@refinedev/core";
-import { getSession } from "next-auth/react";
-
-const API_URL = process.env.NEXT_PUBLIC_BACKEND_API_URL ?? "";
+import { API_URL, request } from "@/lib/api-client";
 
 interface PaginatedResponse<T> {
   data: T[];
   meta: { total: number; page: number; limit: number };
 }
 
-async function authHeaders(): Promise<HeadersInit> {
-  const session = await getSession();
-  return session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {};
+/** Todas las respuestas del backend vienen dentro de `{ data }`. */
+interface ItemResponse<T> {
+  data: T;
 }
 
 function buildSortParams(sorters?: CrudSorting): Record<string, string> {
@@ -31,19 +29,6 @@ function buildFilterParams(filters?: CrudFilters): Record<string, string> {
   return params;
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(await authHeaders()), ...init?.headers },
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.message ?? `Error ${res.status} en ${url}`);
-  }
-  if (res.status === 204) return undefined as T;
-  return res.json();
-}
-
 export const dataProvider: DataProvider = {
   getApiUrl: () => API_URL,
 
@@ -58,20 +43,18 @@ export const dataProvider: DataProvider = {
       ...buildFilterParams(filters),
     });
 
-    const json = await request<PaginatedResponse<Record<string, unknown>>>(
-      `${API_URL}/${resource}?${params.toString()}`,
-    );
+    const json = await request<PaginatedResponse<Record<string, unknown>>>(`${resource}?${params.toString()}`);
 
     return { data: json.data as never, total: json.meta.total };
   },
 
   getOne: async ({ resource, id }) => {
-    const data = await request<Record<string, unknown>>(`${API_URL}/${resource}/${id}`);
+    const { data } = await request<ItemResponse<unknown>>(`${resource}/${id}`);
     return { data: data as never };
   },
 
   create: async ({ resource, variables }) => {
-    const data = await request<Record<string, unknown>>(`${API_URL}/${resource}`, {
+    const { data } = await request<ItemResponse<unknown>>(resource, {
       method: "POST",
       body: JSON.stringify(variables),
     });
@@ -79,7 +62,7 @@ export const dataProvider: DataProvider = {
   },
 
   update: async ({ resource, id, variables }) => {
-    const data = await request<Record<string, unknown>>(`${API_URL}/${resource}/${id}`, {
+    const { data } = await request<ItemResponse<unknown>>(`${resource}/${id}`, {
       method: "PATCH",
       body: JSON.stringify(variables),
     });
@@ -87,7 +70,13 @@ export const dataProvider: DataProvider = {
   },
 
   deleteOne: async ({ resource, id }) => {
-    await request<void>(`${API_URL}/${resource}/${id}`, { method: "DELETE" });
+    await request<void>(`${resource}/${id}`, { method: "DELETE" });
     return { data: { id } as never };
+  },
+
+  /** Acciones que no son CRUD, como `alerts/:id/toggle-publish`. */
+  custom: async ({ url, method }) => {
+    const { data } = await request<ItemResponse<unknown>>(url, { method: method.toUpperCase() });
+    return { data: data as never };
   },
 };

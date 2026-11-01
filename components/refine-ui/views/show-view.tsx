@@ -30,9 +30,12 @@ type ShowViewHeaderProps = PropsWithChildren<{
   title?: string;
   wrapperClassName?: string;
   headerClassName?: string;
+  /** Oculta «Editar» cuando el estado del registro no admite edición. */
+  hideEdit?: boolean;
 }>;
 
 export const ShowViewHeader = ({
+  hideEdit = false,
   resource: resourceFromProps,
   title: titleFromProps,
   wrapperClassName,
@@ -87,11 +90,13 @@ export const ShowViewHeader = ({
             recordItemId={recordItemId}
             resource={resourceName}
           />
-          <EditButton
-            variant="outline"
-            recordItemId={recordItemId}
-            resource={resourceName}
-          />
+          {!hideEdit && (
+            <EditButton
+              variant="outline"
+              recordItemId={recordItemId}
+              resource={resourceName}
+            />
+          )}
         </div>
       </div>
     </div>

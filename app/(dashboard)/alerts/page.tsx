@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTable } from "@refinedev/react-table";
+import { Eye, Pencil, Trash } from "lucide-react";
 import { ListView, ListViewHeader } from "@/components/refine-ui/views/list-view";
 import { DataTable } from "@/components/refine-ui/data-table/data-table";
 import { DataTableSorter } from "@/components/refine-ui/data-table/data-table-sorter";
@@ -96,9 +97,17 @@ export default function AlertsListPage() {
         header: "",
         cell: ({ row }) => (
           <div className="flex items-center justify-end gap-1">
-            <ShowButton size="icon-sm" variant="outline" recordItemId={row.original.id} />
-            <EditButton size="icon-sm" variant="outline" recordItemId={row.original.id} />
-            <DeleteButton size="icon-sm" recordItemId={row.original.id} />
+            <ShowButton size="icon-sm" variant="outline" aria-label="Ver" recordItemId={row.original.id}>
+              <Eye />
+            </ShowButton>
+            {row.original.status === "draft" && (
+              <EditButton size="icon-sm" variant="outline" aria-label="Editar" recordItemId={row.original.id}>
+                <Pencil />
+              </EditButton>
+            )}
+            <DeleteButton size="icon-sm" aria-label="Eliminar" recordItemId={row.original.id}>
+              <Trash />
+            </DeleteButton>
           </div>
         ),
       },
@@ -126,29 +135,37 @@ export default function AlertsListPage() {
           <h2 className="text-sm font-bold">Todas las alertas</h2>
           <div className="flex flex-wrap gap-2">
             {severityColumn && (
-              <DataTableFilterCombobox
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <span>Severidad</span>
+                <DataTableFilterCombobox
                 column={severityColumn}
                 options={SEVERITY_OPTIONS}
-                multiple
                 placeholder="Severidad"
                 triggerClassName="h-8 min-h-0 w-auto min-w-0 rounded-full text-xs"
               />
+              </div>
             )}
             {typeColumn && (
-              <DataTableFilterCombobox
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <span>Tipo</span>
+                <DataTableFilterCombobox
                 column={typeColumn}
                 options={TYPE_OPTIONS}
                 placeholder="Tipo"
                 triggerClassName="h-8 min-h-0 w-auto min-w-0 rounded-full text-xs"
               />
+              </div>
             )}
             {statusColumn && (
-              <DataTableFilterCombobox
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <span>Estado</span>
+                <DataTableFilterCombobox
                 column={statusColumn}
                 options={STATUS_OPTIONS}
                 placeholder="Estado"
                 triggerClassName="h-8 min-h-0 w-auto min-w-0 rounded-full text-xs"
               />
+              </div>
             )}
           </div>
         </CardHeader>

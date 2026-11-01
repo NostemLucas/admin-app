@@ -14,12 +14,14 @@ export const authProvider: AuthProvider = {
 
   check: async () => {
     const session = await getSession();
-    return session ? { authenticated: true } : { authenticated: false, redirectTo: "/login" };
+    // Si Authentik ya no renueva la sesión, hay que volver a entrar.
+    return session && !session.error ? { authenticated: true } : { authenticated: false, redirectTo: "/login" };
   },
 
   onError: async (error) => {
     const status = (error as { statusCode?: number })?.statusCode;
-    if (status === 401 || status === 403) {
+    // 403 significa sin permiso para esa acción, no sesión inválida: no se cierra sesión.
+    if (status === 401) {
       return { logout: true, redirectTo: "/login", error };
     }
     return { error };

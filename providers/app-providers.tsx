@@ -9,6 +9,8 @@ import { Toaster } from "@/components/refine-ui/notification/toaster";
 import { useNotificationProvider } from "@/components/refine-ui/notification/use-notification-provider";
 import { dataProvider } from "./data-provider";
 import { authProvider } from "./auth-provider";
+import { i18nProvider } from "./i18n-provider";
+import { accessControlProvider } from "./access-control-provider";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
@@ -27,6 +29,8 @@ function RefineWithNotifications({ children }: { children: React.ReactNode }) {
       routerProvider={routerProvider}
       dataProvider={dataProvider}
       authProvider={authProvider}
+      i18nProvider={i18nProvider}
+      accessControlProvider={accessControlProvider}
       notificationProvider={notificationProvider}
       resources={[
         {

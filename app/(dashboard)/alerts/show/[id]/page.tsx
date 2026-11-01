@@ -5,7 +5,8 @@ import { ShowView, ShowViewHeader } from "@/components/refine-ui/views/show-view
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkdownPreview } from "@/components/markdown-preview";
-import { cn } from "@/lib/utils";
+import { WorkflowActions } from "@/components/workflow-actions";
+import { cn, formatDate } from "@/lib/utils";
 import { SEVERITY_CLASS, SEVERITY_OPTIONS, STATUS_CLASS, STATUS_OPTIONS } from "@/lib/alert-schema";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -27,7 +28,8 @@ export default function AlertShowPage() {
 
   return (
     <ShowView>
-      <ShowViewHeader />
+      {/* El backend no admite editar lo publicado: primero hay que retirarlo. */}
+      <ShowViewHeader hideEdit={status !== "draft"} />
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold text-balance">{record?.title as string}</h1>
@@ -39,6 +41,11 @@ export default function AlertShowPage() {
           <span className="h-1.5 w-1.5 rounded-full bg-current" />
           {statusLabel}
         </Badge>
+        {record?.id != null && (
+          <div className="ml-auto">
+            <WorkflowActions resource="alerts" id={record.id} status={status} />
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -71,7 +78,7 @@ export default function AlertShowPage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <Field label="Tipo">{record?.type === "alert" ? "Alerta" : "Aviso"}</Field>
-              <Field label="Publicado">{(record?.publishedAt as string) ?? "No publicado"}</Field>
+              <Field label="Publicado">{formatDate(record?.publishedAt as string) ?? "No publicado"}</Field>
             </CardContent>
           </Card>
 
