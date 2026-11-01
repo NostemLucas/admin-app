@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CoverUpload } from "@/components/cover-upload";
 import { MarkdownField } from "@/components/markdown-field";
 import {
   ALERT_TYPES,
@@ -36,7 +37,7 @@ import {
 export default function AlertEditPage() {
   const back = useBack();
   const {
-    refineCore: { onFinish, formLoading },
+    refineCore: { onFinish, formLoading, query, id },
     ...form
   } = useForm<BaseRecord, HttpError, AlertFormData>({
     resolver: zodResolver(alertSchema),
@@ -254,6 +255,22 @@ export default function AlertEditPage() {
                       </FormItem>
                     )}
                   />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Portada</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {id != null && (
+                    <CoverUpload
+                      resource="alerts"
+                      id={id}
+                      field="thumbnail"
+                      currentUrl={query?.data?.data?.thumbnailPath as string | null | undefined}
+                    />
+                  )}
                 </CardContent>
               </Card>
             </div>

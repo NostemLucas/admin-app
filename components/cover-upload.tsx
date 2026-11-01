@@ -15,9 +15,11 @@ interface CoverUploadProps {
   resource: string;
   id: BaseKey;
   currentUrl?: string | null;
+  /** Ruta y campo del formulario en el backend: `cover` en publicaciones, `thumbnail` en alertas. */
+  field?: "cover" | "thumbnail";
 }
 
-export function CoverUpload({ resource, id, currentUrl }: CoverUploadProps) {
+export function CoverUpload({ resource, id, currentUrl, field = "cover" }: CoverUploadProps) {
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const { open } = useNotification();
@@ -32,10 +34,10 @@ export function CoverUpload({ resource, id, currentUrl }: CoverUploadProps) {
     if (file.size > MAX_BYTES) return notifyError("Imagen muy pesada", "El máximo es 5 MB.");
 
     const body = new FormData();
-    body.append("cover", file);
+    body.append(field, file);
     setUploading(true);
     try {
-      await request(`${resource}/${id}/cover`, { method: "POST", body });
+      await request(`${resource}/${id}/${field}`, { method: "POST", body });
       open?.({ type: "success", message: "Portada actualizada" });
       invalidate({ resource, id, invalidates: ["list", "detail"] });
     } catch (error) {
@@ -53,7 +55,7 @@ export function CoverUpload({ resource, id, currentUrl }: CoverUploadProps) {
           <Image src={currentUrl} alt="Portada actual" fill unoptimized className="object-cover" />
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Sin portada. El portal mostrará el ícono de la categoría.</p>
+        <p className="text-sm text-muted-foreground">Sin portada. El portal usará su imagen por defecto.</p>
       )}
       <input
         ref={input}
