@@ -1,47 +1,13 @@
-import {
-  useRefineOptions,
-  useActiveAuthProvider,
-  useLogout,
-} from "@refinedev/core";
-import {
-  DropdownMenu,
-  DropdownMenuItem,
-  DropdownMenuContent,
-} from "@/components/ui/dropdown-menu";
-import { DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { UserAvatar } from "@/components/refine-ui/layout/user-avatar";
+import { useRefineOptions } from "@refinedev/core";
 import { useSidebar, SidebarTrigger } from "@/components/ui/sidebar";
-import { LogOutIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Header = () => {
   const { isMobile } = useSidebar();
 
-  return <>{isMobile ? <MobileHeader /> : <DesktopHeader />}</>;
+  // En escritorio cada página trae su propia barra y el usuario está en el menú lateral.
+  return isMobile ? <MobileHeader /> : null;
 };
-
-function DesktopHeader() {
-  return (
-    <header
-      className={cn(
-        "sticky",
-        "top-0",
-        "flex",
-        "h-16",
-        "shrink-0",
-        "items-center",
-        "gap-4",
-        "bg-background",
-        "px-4",
-        "justify-end",
-        "z-40",
-        "shadow-[0_1px_3px_rgba(24,24,27,0.06)]",
-      )}
-    >
-      <UserDropdown />
-    </header>
-  );
-}
 
 function MobileHeader() {
   const { open, isMobile } = useSidebar();
@@ -112,38 +78,5 @@ function MobileHeader() {
   );
 }
 
-const UserDropdown = () => {
-  const { mutate: logout, isPending: isLoggingOut } = useLogout();
-
-  const authProvider = useActiveAuthProvider();
-
-  if (!authProvider?.getIdentity) {
-    return null;
-  }
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger>
-        <UserAvatar />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem
-          onClick={() => {
-            logout();
-          }}
-        >
-          <LogOutIcon
-            className={cn("text-destructive", "hover:text-destructive")}
-          />
-          <span className={cn("text-destructive", "hover:text-destructive")}>
-            {isLoggingOut ? "Cerrando sesión..." : "Cerrar sesión"}
-          </span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-};
-
 Header.displayName = "Header";
 MobileHeader.displayName = "MobileHeader";
-DesktopHeader.displayName = "DesktopHeader";

@@ -4,12 +4,24 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { useInvalidate, useNotification, type BaseKey, type HttpError } from "@refinedev/core";
 import { ImagePlus, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 
 /** Los límites de `@UploadImage` en el backend; aquí se avisa antes de subir. */
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
+
+const FRAME = "flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed p-4 text-center";
+
+/** Antes de guardar no hay registro al que asociar la imagen. */
+export function CoverPlaceholder() {
+  return (
+    <p className="flex items-center gap-2 text-xs text-muted-foreground">
+      <ImagePlus aria-hidden className="size-4 shrink-0" />
+      Guarda el borrador para subir la portada.
+    </p>
+  );
+}
 
 interface CoverUploadProps {
   resource: string;
@@ -48,15 +60,7 @@ export function CoverUpload({ resource, id, currentUrl, field = "cover" }: Cover
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {currentUrl ? (
-        <div className="relative aspect-video overflow-hidden rounded-lg border">
-          {/* Viene del backend, cuyo dominio cambia por entorno: sin optimización de Next. */}
-          <Image src={currentUrl} alt="Portada actual" fill unoptimized className="object-cover" />
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">Sin portada. El portal usará su imagen por defecto.</p>
-      )}
+    <div className="flex flex-col gap-2">
       <input
         ref={input}
         type="file"
@@ -69,11 +73,35 @@ export function CoverUpload({ resource, id, currentUrl, field = "cover" }: Cover
           if (file) void upload(file);
         }}
       />
-      <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => input.current?.click()}>
-        {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-        {currentUrl ? "Cambiar portada" : "Subir portada"}
-      </Button>
-      <p className="text-xs text-muted-foreground">JPG, PNG o WebP, hasta 5 MB.</p>
+      <button
+        type="button"
+        disabled={uploading}
+        onClick={() => input.current?.click()}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          const file = event.dataTransfer.files[0];
+          if (file) void upload(file);
+        }}
+        className={cn(
+          FRAME,
+          "relative overflow-hidden border-input text-muted-foreground transition-colors outline-none hover:border-primary hover:text-foreground focus-visible:border-primary disabled:opacity-60",
+        )}
+      >
+        {/* Viene del backend, cuyo dominio cambia por entorno: sin optimización de Next. */}
+        {currentUrl && <Image src={currentUrl} alt="Portada actual" fill unoptimized className="object-cover" />}
+        {uploading ? (
+          <Loader2 aria-hidden className="size-5 animate-spin" />
+        ) : (
+          !currentUrl && <ImagePlus aria-hidden className="size-5" />
+        )}
+        {!currentUrl && <span className="text-xs font-medium">Arrastra una imagen o haz clic</span>}
+        {currentUrl && <span className="sr-only">Cambiar portada</span>}
+      </button>
+      <p className="text-xs text-muted-foreground">
+        {currentUrl ? "Haz clic en la imagen para cambiarla. " : "Sin portada, el portal usa su imagen por defecto. "}
+        JPG, PNG o WebP, hasta 5 MB.
+      </p>
     </div>
   );
 }

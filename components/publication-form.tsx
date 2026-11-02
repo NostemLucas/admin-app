@@ -1,15 +1,22 @@
 "use client";
 
-import { useBack, type BaseRecord, type HttpError } from "@refinedev/core";
+import type { BaseRecord, HttpError } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { CoverUpload } from "@/components/cover-upload";
+import { CoverPlaceholder, CoverUpload } from "@/components/cover-upload";
+import {
+  EditorBar,
+  EditorColumns,
+  PANEL_LABEL,
+  PanelSection,
+  PropertySelect,
+  SummaryInput,
+  TitleInput,
+} from "@/components/editor-shell";
+import { HeroMeta, PageHero } from "@/components/page-hero";
+import { PortalPreview } from "@/components/portal-preview";
 import { MarkdownField } from "@/components/markdown-field";
 import {
   CATEGORY_OPTIONS,
@@ -21,7 +28,6 @@ import {
 const asText = (value?: string | string[] | null) => (Array.isArray(value) ? value.join(", ") : (value ?? ""));
 
 export function PublicationForm({ action }: { action: "create" | "edit" }) {
-  const back = useBack();
   const {
     refineCore: { onFinish, formLoading, query, id },
     ...form
@@ -32,101 +38,94 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
     refineCoreProps: { resource: "publications", action, redirect: "edit" },
   });
 
+  const [title, summary, category] = form.watch(["title", "summary", "category"]);
+  const categoryLabel = CATEGORY_OPTIONS.find((option) => option.value === category)?.label ?? "";
+
   return (
     <Form {...form}>
       <form
+        className="flex flex-1 flex-col"
         onSubmit={form.handleSubmit((data) =>
           onFinish(toPublicationPayload(data) as unknown as PublicationFormData).catch(() => undefined),
         )}
-        className="flex flex-col gap-6"
       >
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="flex flex-col gap-6 lg:col-span-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>General</CardTitle>
-                <CardDescription>Título y resumen que se muestran en la lista de ciberconsejos.</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-5">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Título</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="summary"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Resumen</FormLabel>
-                      <FormControl>
-                        <Textarea rows={3} {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Contenido</CardTitle>
-                <CardDescription>Cuerpo completo en Markdown.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <FormField
-                  control={form.control}
-                  name="content"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <MarkdownField value={field.value} onChange={field.onChange} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="flex flex-col gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Clasificación</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-5">
+        <EditorBar
+          section="Publicaciones"
+          href="/publications"
+          title={action === "create" ? "Nueva publicación" : "Editar publicación"}
+          status={query?.data?.data?.status as string | undefined}
+          saving={formLoading}
+          submitLabel={action === "create" ? "Guardar borrador" : "Guardar cambios"}
+        />
+        <PageHero
+          side={
+            <PortalPreview
+              label={categoryLabel}
+              title={title}
+              titlePlaceholder="Título de la publicación"
+              excerpt={summary ?? undefined}
+              excerptPlaceholder="Resumen"
+              footer="Ciberconsejo"
+            />
+          }
+        >
+          <HeroMeta items={[categoryLabel, "Ciberconsejo"]} />
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="sr-only">Título</FormLabel>
+                    <FormControl>
+                      <TitleInput placeholder="Título de la publicación" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="summary"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="sr-only">Resumen</FormLabel>
+                    <FormControl>
+                      <SummaryInput placeholder="Resumen que se muestra en la lista de ciberconsejos." {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+        </PageHero>
+        <EditorColumns
+          main={
+            <>
+              <FormField
+                control={form.control}
+                name="content"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="sr-only">Contenido</FormLabel>
+                    <MarkdownField value={field.value} onChange={field.onChange} />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          }
+          aside={
+            <>
+              <PanelSection label="Clasificación">
                 <FormField
                   control={form.control}
                   name="category"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Categoría</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {CATEGORY_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
+                    <PropertySelect
+                      label="Categoría"
+                      value={field.value}
+                      options={CATEGORY_OPTIONS}
+                      onChange={field.onChange}
+                    />
                   )}
                 />
                 <FormField
@@ -134,7 +133,7 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
                   name="tags"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Etiquetas</FormLabel>
+                      <FormLabel className={PANEL_LABEL}>Etiquetas</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="correo, fraude"
@@ -149,12 +148,25 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
                     </FormItem>
                   )}
                 />
+              </PanelSection>
+              <PanelSection label="Portada">
+                {action === "edit" && id != null ? (
+                  <CoverUpload
+                    resource="publications"
+                    id={id}
+                    currentUrl={query?.data?.data?.coverImagePath as string | null | undefined}
+                  />
+                ) : (
+                  <CoverPlaceholder />
+                )}
+              </PanelSection>
+              <PanelSection label="Fuentes">
                 <FormField
                   control={form.control}
                   name="sourceUrls"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Fuentes</FormLabel>
+                      <FormLabel className="sr-only">Fuentes</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="https://..., https://..."
@@ -169,36 +181,10 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
                     </FormItem>
                   )}
                 />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Portada</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {action === "edit" && id != null ? (
-                  <CoverUpload
-                    resource="publications"
-                    id={id}
-                    currentUrl={query?.data?.data?.coverImagePath as string | null | undefined}
-                  />
-                ) : (
-                  <p className="text-sm text-muted-foreground">Guarda el borrador para poder subir una portada.</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-2 border-t pt-6">
-          <Button variant="outline" type="button" onClick={back}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={formLoading}>
-            {formLoading ? "Guardando..." : action === "create" ? "Guardar borrador" : "Guardar cambios"}
-          </Button>
-        </div>
+              </PanelSection>
+            </>
+          }
+        />
       </form>
     </Form>
   );

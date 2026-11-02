@@ -4,6 +4,33 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* La rampa de marca y los fondos de panel del portal (my-app/app/globals.css). */
+@theme {
+  --color-primary-300: #88e698;
+  --color-primary-400: #4ad56e;
+  --color-primary-500: #0bbd50;
+  --animate-trace-draw: trace-draw 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-trace-pulse: trace-pulse 5s linear infinite;
+}
+
+@keyframes trace-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes trace-pulse {
+  from {
+    stroke-dashoffset: 0.1;
+  }
+  45%,
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -48,86 +75,168 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Paleta institucional AGETIC CSIRT — ported de my-app/app/globals.css para que el
-   panel admin se vea igual que el portal público. Sin dark mode (mismo criterio que
-   el portal): no se wirea ThemeToggle, así que .dark queda sin uso real. */
+/* Fondo, panel y verde del portal público; los bordes llevan su mismo matiz. */
 :root {
-  --background: #ffffff;
-  --foreground: #18181b;
-  --card: #ffffff;
-  --card-foreground: #18181b;
-  --popover: #ffffff;
-  --popover-foreground: #18181b;
-  --primary: #16a34a;
-  --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #dc2626;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #22c55e;
-  --chart-1: #22c55e;
-  --chart-2: #16a34a;
-  --chart-3: #15803d;
-  --chart-4: #166534;
-  --chart-5: #14532d;
-  --radius: 0.75rem;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #18181b;
-  --sidebar-primary: #16a34a;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #22c55e;
-}
-
-.dark {
-  --background: #ffffff;
-  --foreground: #18181b;
-  --card: #ffffff;
-  --card-foreground: #18181b;
-  --popover: #ffffff;
-  --popover-foreground: #18181b;
-  --primary: #16a34a;
-  --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #dc2626;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #22c55e;
-  --chart-1: #22c55e;
-  --chart-2: #16a34a;
-  --chart-3: #15803d;
-  --chart-4: #166534;
-  --chart-5: #14532d;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #18181b;
-  --sidebar-primary: #16a34a;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #22c55e;
+  color-scheme: dark;
+  --background: #050b06;
+  --foreground: #f4f4f5;
+  --card: #0d1a19;
+  --card-foreground: #f4f4f5;
+  --popover: #0d1a19;
+  --popover-foreground: #f4f4f5;
+  --primary: #0bbd50;
+  --primary-foreground: #050b06;
+  --secondary: #16241f;
+  --secondary-foreground: #f4f4f5;
+  --muted: #16241f;
+  --muted-foreground: #9f9fa9;
+  --accent: #16241f;
+  --accent-foreground: #f4f4f5;
+  --destructive: #fb2c36;
+  --border: #1f2e28;
+  /* Más visible que --border: el contorno de un campo necesita contraste 3:1. */
+  --input: rgb(255 255 255 / 0.35);
+  --ring: #0bbd50;
+  --chart-1: #4ad56e;
+  --chart-2: #0bbd50;
+  --chart-3: #009b3e;
+  --chart-4: #077831;
+  --chart-5: #115e28;
+  --radius: 0.5rem;
+  --sidebar: #050b06;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #0bbd50;
+  --sidebar-primary-foreground: #050b06;
+  --sidebar-accent: #16241f;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: #1f2e28;
+  --sidebar-ring: #0bbd50;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    scrollbar-color: var(--input) transparent;
   }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  }
+  /* Sin esto, Chrome en Linux separa letras al redondear su posición ("Alert a"). */
+  html,
+  button,
+  input,
+  select,
+  textarea {
+    text-rendering: geometricPrecision;
+  }
+  input,
+  textarea {
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 35%, transparent);
+  }
+}
+
+/* El editor trae su propio tema oscuro azulado; esto lo enlaza con la paleta del panel. */
+[data-color-mode] .wmde-markdown-var.wmde-markdown-var,
+[data-color-mode] .wmde-markdown.wmde-markdown {
+  --color-canvas-default: transparent;
+  --color-border-default: var(--border);
+  --color-border-muted: var(--border);
+  --color-fg-default: var(--foreground);
+  --color-accent-fg: var(--primary);
+  --color-neutral-muted: var(--muted);
+  --md-editor-background-color: transparent;
+}
+.wmde-markdown.wmde-markdown {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+}
+
+/* El borde y las marcas de las esquinas los pone el contenedor (markdown-field.tsx). */
+[data-color-mode] .w-md-editor {
+  --md-editor-font-family: var(--font-sans);
+  font-family: var(--font-sans);
+  padding-bottom: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-color-mode] .w-md-editor-toolbar {
+  gap: 0.25rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0;
+}
+[data-color-mode] .w-md-editor-toolbar ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+[data-color-mode] .w-md-editor-toolbar-divider {
+  height: 1rem;
+  margin: 0 0.25rem !important;
+}
+[data-color-mode] .w-md-editor-toolbar li > button {
+  height: 1.75rem;
+  min-width: 1.75rem;
+  margin: 0;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color 150ms, color 150ms;
+}
+[data-color-mode] .w-md-editor-toolbar li > button:is(:hover, :focus-visible) {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+[data-color-mode] .w-md-editor-toolbar li.active > button {
+  background-color: color-mix(in oklch, var(--primary) 15%, transparent);
+  color: var(--color-primary-400);
+}
+[data-color-mode] .w-md-editor-toolbar li > button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+[data-color-mode] .w-md-editor-toolbar li > button:disabled {
+  background-color: transparent;
+  color: var(--input);
+}
+/* La biblioteca fija estos tamaños con !important; el texto y su capa de resaltado deben coincidir. */
+[data-color-mode] .w-md-editor-text,
+[data-color-mode] .w-md-editor-text-input,
+[data-color-mode] .w-md-editor-text-pre,
+[data-color-mode] .w-md-editor-text-pre > code {
+  font-size: 0.9375rem !important;
+  line-height: 1.5rem !important;
+}
+[data-color-mode] .w-md-editor-text {
+  padding: 1.25rem;
+}
+[data-color-mode] .w-md-editor-text-input::placeholder {
+  -webkit-text-fill-color: var(--muted-foreground);
+}
+[data-color-mode] .w-md-editor-preview {
+  padding: 1.25rem 1.5rem;
+}
+[data-color-mode] .wmde-markdown h2 {
+  padding-bottom: 0;
+  border-bottom: 0;
+  font-size: 1.25em;
+}
+
+/* El reset de Tailwind quita las viñetas: sin esto la vista previa no se parece a lo publicado. */
+.wmde-markdown ul {
+  list-style: disc;
+}
+.wmde-markdown ol {
+  list-style: decimal;
+}
+.wmde-markdown :is(h1, h2, h3, h4) {
+  font-family: var(--font-display);
 }

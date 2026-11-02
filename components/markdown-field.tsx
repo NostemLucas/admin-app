@@ -2,8 +2,13 @@
 
 import dynamic from "next/dynamic";
 import "@uiw/react-md-editor/markdown-editor.css";
+import { FrameCorners } from "@/components/brand/frame-corners";
 
-const MDEditor = dynamic(() => import("@uiw/react-md-editor"), { ssr: false });
+const MarkdownEditor = dynamic(() => import("@/components/markdown-editor"), {
+  ssr: false,
+  // Reserva la altura del editor para que la página no salte al cargarlo.
+  loading: () => <div className="h-[520px]" />,
+});
 
 interface MarkdownFieldProps {
   value?: string;
@@ -12,21 +17,9 @@ interface MarkdownFieldProps {
 
 export function MarkdownField({ value, onChange }: MarkdownFieldProps) {
   return (
-    <div
-      data-color-mode="light"
-      className="overflow-hidden rounded-lg border border-border"
-      style={
-        {
-          "--color-canvas-default": "var(--card)",
-          "--color-border-default": "var(--border)",
-          "--color-fg-default": "var(--foreground)",
-          "--color-accent-fg": "var(--primary)",
-          "--color-neutral-muted": "var(--muted)",
-          fontFamily: "var(--font-sans)",
-        } as React.CSSProperties
-      }
-    >
-      <MDEditor value={value} onChange={onChange} height={420} preview="live" />
+    <div data-color-mode="dark" className="relative border border-border bg-card">
+      <FrameCorners />
+      <MarkdownEditor value={value} onChange={onChange} />
     </div>
   );
 }

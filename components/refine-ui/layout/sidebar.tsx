@@ -16,7 +16,7 @@ import {
   useSidebar as useShadcnSidebar,
   SidebarTrigger as ShadcnSidebarTrigger,
 } from "@/components/ui/sidebar";
-import { useGetIdentity } from "@refinedev/core";
+import { useGetIdentity, useLogout } from "@refinedev/core";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
@@ -30,7 +30,9 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, ListIcon } from "lucide-react";
+import { CircuitTraces } from "@/components/brand/circuit-traces";
+import { FrameCorners } from "@/components/brand/frame-corners";
+import { ChevronRight, ListIcon, LogOutIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Sidebar() {
@@ -40,9 +42,10 @@ export function Sidebar() {
   return (
     <ShadcnSidebar
       collapsible="icon"
-      className={cn("border-none bg-zinc-950 text-zinc-300 [&_[data-sidebar=sidebar]]:bg-zinc-950")}
+      className="border-r border-border"
     >
       <ShadcnSidebarRail />
+      {open && <CircuitTraces className="inset-x-0 bottom-14 h-72 opacity-40" />}
       <SidebarHeader />
       <ShadcnSidebarContent
         className={cn(
@@ -51,7 +54,7 @@ export function Sidebar() {
           "flex",
           "flex-col",
           "gap-1",
-          "pt-3",
+          "pt-2",
           "pb-2",
           {
             "px-3": open,
@@ -59,11 +62,6 @@ export function Sidebar() {
           },
         )}
       >
-        {open && (
-          <span className="mb-1 px-2.5 text-[0.6875rem] font-semibold tracking-wider text-zinc-500 uppercase">
-            Contenido
-          </span>
-        )}
         {menuItems.map((item: TreeMenuItem) => (
           <SidebarItem
             key={item.key || item.name}
@@ -227,9 +225,9 @@ function SidebarHeader() {
     <ShadcnSidebarHeader
       className={cn(
         "p-0",
-        "h-16",
+        "h-14",
         "border-b",
-        "border-white/10",
+        "border-border",
         "flex-row",
         "items-center",
         "justify-between",
@@ -247,18 +245,15 @@ function SidebarHeader() {
           "gap-2.5",
           "transition-discrete",
           "duration-200",
-          {
-            "pl-3": !open,
-            "pl-5": open,
-          },
+          "pl-3",
         )}
       >
         <div>{title.icon}</div>
         <h2
           className={cn(
+            "font-display",
             "text-sm",
-            "font-bold",
-            "text-white",
+            "font-semibold",
             "transition-opacity",
             "duration-200",
             {
@@ -272,7 +267,7 @@ function SidebarHeader() {
       </div>
 
       <ShadcnSidebarTrigger
-        className={cn("text-zinc-400", "hover:text-white", "hover:bg-white/10", "mr-1.5", {
+        className={cn("text-muted-foreground", "mr-1", {
           "opacity-0": !open,
           "opacity-100": open || isMobile,
           "pointer-events-auto": open || isMobile,
@@ -288,56 +283,35 @@ type IdentityUser = { fullName?: string; email?: string };
 function SidebarFooter() {
   const { open } = useShadcnSidebar();
   const { data: user, isLoading } = useGetIdentity<IdentityUser>();
-
-  if (!open) return null;
+  const { mutate: logout, isPending } = useLogout();
 
   return (
-    <ShadcnSidebarFooter className={cn("border-t", "border-white/10", "p-3")}>
-      <div className={cn("flex", "items-center", "gap-2.5")}>
-        {isLoading ? (
-          <>
-            <Skeleton className="h-7.5 w-7.5 shrink-0 rounded-full bg-white/10" />
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-3 w-24 bg-white/10" />
-              <Skeleton className="h-2.5 w-32 bg-white/10" />
-            </div>
-          </>
+    <ShadcnSidebarFooter className="relative flex-row items-center gap-2.5 border-t border-border p-3">
+      {open &&
+        (isLoading ? (
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-2.5 w-32" />
+          </div>
         ) : (
-          <>
-            <div
-              className={cn(
-                "flex",
-                "h-7.5",
-                "w-7.5",
-                "shrink-0",
-                "items-center",
-                "justify-center",
-                "rounded-full",
-                "bg-primary",
-                "text-[0.6875rem]",
-                "font-bold",
-                "text-primary-foreground",
-              )}
-            >
-              {getInitials(user?.fullName)}
-            </div>
-            <div className="flex min-w-0 flex-col">
-              <b className="truncate text-xs font-medium text-zinc-200">{user?.fullName ?? "Usuario"}</b>
-              <span className="truncate text-[0.6875rem] text-zinc-500">{user?.email ?? ""}</span>
-            </div>
-          </>
-        )}
-      </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <b className="truncate text-sm font-medium">{user?.fullName ?? "Usuario"}</b>
+            <span className="truncate text-xs text-muted-foreground">{user?.email ?? ""}</span>
+          </div>
+        ))}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="text-muted-foreground"
+        aria-label="Cerrar sesión"
+        title="Cerrar sesión"
+        disabled={isPending}
+        onClick={() => logout()}
+      >
+        <LogOutIcon />
+      </Button>
     </ShadcnSidebarFooter>
   );
-}
-
-function getInitials(name = ""): string {
-  const names = name.split(" ").filter(Boolean);
-  if (names.length === 0) return "?";
-  let initials = names[0].substring(0, 1).toUpperCase();
-  if (names.length > 1) initials += names[names.length - 1].substring(0, 1).toUpperCase();
-  return initials;
 }
 
 function getDisplayName(item: TreeMenuItem) {
@@ -353,8 +327,8 @@ function ItemIcon({ icon, isSelected }: IconProps) {
   return (
     <div
       className={cn("w-4", {
-        "text-zinc-500": !isSelected,
-        "text-primary": isSelected,
+        "text-muted-foreground": !isSelected,
+        "text-primary-400": isSelected,
       })}
     >
       {icon ?? <ListIcon />}
@@ -383,17 +357,16 @@ function SidebarButton({
 
   const buttonContent = (
     <>
+      {isSelected && <FrameCorners className="size-2" />}
       <ItemIcon icon={item.meta?.icon ?? item.icon} isSelected={isSelected} />
       <span
-        className={cn("tracking-[-0.00875rem]", {
+        className={cn({
           "flex-1": rightIcon,
           "text-left": rightIcon,
           "line-clamp-1": !rightIcon,
           truncate: !rightIcon,
-          "font-normal": !isSelected,
-          "font-semibold": isSelected,
-          "text-primary": isSelected,
-          "text-zinc-300": !isSelected,
+          "text-primary-400": isSelected,
+          "text-muted-foreground": !isSelected,
         })}
       >
         {getDisplayName(item)}
@@ -406,13 +379,9 @@ function SidebarButton({
     <Button
       asChild={!!(asLink && item.route)}
       variant="ghost"
-      size="lg"
       className={cn(
-        "flex w-full items-center justify-start gap-2 py-2 !px-3 text-sm hover:bg-white/5 hover:text-zinc-100",
-        {
-          "bg-primary/15": isSelected,
-          "hover:!bg-primary/20": isSelected,
-        },
+        "relative flex h-9 w-full items-center justify-start gap-2 !px-2.5 font-mono text-xs tracking-widest uppercase",
+        { "bg-primary/10 hover:bg-primary/15": isSelected },
         className,
       )}
       onClick={onClick}

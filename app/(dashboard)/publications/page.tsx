@@ -1,20 +1,23 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTable } from "@refinedev/react-table";
-import { Eye, Pencil, Trash } from "lucide-react";
-import { ListView, ListViewHeader } from "@/components/refine-ui/views/list-view";
+import { Pencil, Trash } from "lucide-react";
+import { CreateButton } from "@/components/refine-ui/buttons/create";
+import { PageBar } from "@/components/editor-shell";
+import { StatusTag } from "@/components/status-tag";
+import { FacetRail } from "@/components/facet-rail";
+import { HeroMeta, PageHero, totalLabel } from "@/components/page-hero";
+import { HeroTitle } from "@/components/editor-shell";
 import { DataTable } from "@/components/refine-ui/data-table/data-table";
 import { DataTableSorter } from "@/components/refine-ui/data-table/data-table-sorter";
-import { DataTableFilterCombobox } from "@/components/refine-ui/data-table/data-table-filter";
-import { ShowButton } from "@/components/refine-ui/buttons/show";
+import { FacetFilter } from "@/components/facet-filter";
 import { EditButton } from "@/components/refine-ui/buttons/edit";
 import { DeleteButton } from "@/components/refine-ui/buttons/delete";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { cn, formatDate } from "@/lib/utils";
-import { STATUS_CLASS, STATUS_OPTIONS } from "@/lib/alert-schema";
+import { formatDate } from "@/lib/utils";
+import { STATUS_OPTIONS } from "@/lib/alert-schema";
 import { CATEGORY_OPTIONS } from "@/lib/publication-schema";
 
 interface Publication {
@@ -26,6 +29,8 @@ interface Publication {
 }
 
 const CATEGORY_FILTER = CATEGORY_OPTIONS.map((option) => ({ ...option }));
+
+const STATUS_CELLS = [{ label: "Todas" }, ...STATUS_OPTIONS.map((option) => ({ value: option.value, label: option.label }))];
 
 export default function PublicationsListPage() {
   const columns = useMemo<ColumnDef<Publication>[]>(
@@ -39,7 +44,11 @@ export default function PublicationsListPage() {
             <DataTableSorter column={column} />
           </div>
         ),
-        cell: ({ getValue }) => <div className="font-medium text-foreground">{getValue<string>()}</div>,
+        cell: ({ row, getValue }) => (
+          <Link href={`/publications/show/${row.original.id}`} className="font-medium text-foreground hover:underline">
+            {getValue<string>()}
+          </Link>
+        ),
       },
       {
         id: "category",
@@ -55,10 +64,7 @@ export default function PublicationsListPage() {
         cell: ({ getValue }) => {
           const status = getValue<string>();
           return (
-            <Badge className={cn("gap-1.5 border-transparent", STATUS_CLASS[status] ?? "")}>
-              <span className="h-1.5 w-1.5 rounded-full bg-current" />
-              {STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status}
-            </Badge>
+            <StatusTag value={status} />
           );
         },
       },
@@ -74,15 +80,12 @@ export default function PublicationsListPage() {
         header: "",
         cell: ({ row }) => (
           <div className="flex items-center justify-end gap-1">
-            <ShowButton size="icon-sm" variant="outline" aria-label="Ver" recordItemId={row.original.id}>
-              <Eye />
-            </ShowButton>
             {row.original.status === "draft" && (
-              <EditButton size="icon-sm" variant="outline" aria-label="Editar" recordItemId={row.original.id}>
+              <EditButton size="icon-sm" variant="ghost" className="text-muted-foreground" aria-label="Editar" recordItemId={row.original.id}>
                 <Pencil />
               </EditButton>
             )}
-            <DeleteButton size="icon-sm" aria-label="Eliminar" recordItemId={row.original.id}>
+            <DeleteButton size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label="Eliminar" recordItemId={row.original.id}>
               <Trash />
             </DeleteButton>
           </div>
@@ -104,40 +107,23 @@ export default function PublicationsListPage() {
   const statusColumn = table.reactTable.getColumn("status");
 
   return (
-    <ListView>
-      <ListViewHeader />
-      <Card className="gap-0 py-0">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b py-4">
-          <h2 className="text-sm font-bold">Todas las publicaciones</h2>
-          <div className="flex flex-wrap gap-2">
-            {categoryColumn && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <span>Categoría</span>
-                <DataTableFilterCombobox
-                  column={categoryColumn}
-                  options={CATEGORY_FILTER}
-                  placeholder="Categoría"
-                  triggerClassName="h-8 min-h-0 w-auto min-w-0 rounded-full text-xs"
-                />
-              </div>
-            )}
-            {statusColumn && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <span>Estado</span>
-                <DataTableFilterCombobox
-                  column={statusColumn}
-                  options={STATUS_OPTIONS}
-                  placeholder="Estado"
-                  triggerClassName="h-8 min-h-0 w-auto min-w-0 rounded-full text-xs"
-                />
-              </div>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="px-0 pt-0 pb-3 [&_.rounded-md.border]:rounded-none [&_.rounded-md.border]:border-none [&_.rounded-md.border]:border-t-0 [&_table]:text-sm [&>div>div:last-child]:px-5">
-          <DataTable table={table} />
-        </CardContent>
-      </Card>
-    </ListView>
+    <>
+      <PageBar title="Publicaciones">
+        <CreateButton resource="publications" />
+      </PageBar>
+      <PageHero rail={<FacetRail resource="publications" field="status" column={statusColumn} cells={STATUS_CELLS} />}>
+        <HeroMeta items={[totalLabel(table.refineCore.tableQuery.data?.total ?? 0), "Ciberconsejos"]} />
+        <HeroTitle>Publicaciones</HeroTitle>
+        <p className="max-w-xl text-base leading-relaxed text-zinc-300">
+          Ciberconsejos que se publican en el portal. Un borrador no se muestra hasta publicarlo.
+        </p>
+      </PageHero>
+      <div className="flex flex-1 flex-col gap-4 px-4 py-6 lg:px-8">
+        <div className="flex flex-wrap gap-2">
+          <FacetFilter column={categoryColumn} title="Categoría" options={CATEGORY_FILTER} />
+        </div>
+        <DataTable table={table} />
+      </div>
+    </>
   );
 }

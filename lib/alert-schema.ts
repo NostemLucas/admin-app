@@ -1,8 +1,8 @@
 import * as z from "zod";
 
 export const ALERT_TYPES = [
-  { label: "Alerta (exploit activo)", value: "alert" },
-  { label: "Aviso (sin exploit conocido)", value: "advisory" },
+  { label: "Alerta", hint: "Con exploit activo", value: "alert" },
+  { label: "Aviso", hint: "Sin exploit conocido", value: "advisory" },
 ] as const;
 
 export const SEVERITIES = ["critical", "high", "medium", "low", "informational"] as const;
@@ -20,17 +20,18 @@ export const STATUS_OPTIONS = [
   { label: "Publicada", value: "published" },
 ];
 
-export const SEVERITY_CLASS: Record<string, string> = {
-  critical: "bg-destructive/10 text-destructive",
-  high: "bg-destructive/10 text-destructive",
-  medium: "bg-amber-500/10 text-amber-700",
-  low: "bg-muted text-muted-foreground",
-  informational: "bg-muted text-muted-foreground",
+/** Los colores y niveles de severidad del portal (`SEVERITY_META` en my-app/lib/alerts-data.ts). */
+export const SEVERITY_META: Record<string, { level: number; ring: string; text: string }> = {
+  critical: { level: 5, ring: "#fb2c36", text: "text-red-400" },
+  high: { level: 4, ring: "#ffb900", text: "text-amber-400" },
+  medium: { level: 3, ring: "#f0b100", text: "text-yellow-400" },
+  low: { level: 2, ring: "#51a2ff", text: "text-blue-400" },
+  informational: { level: 1, ring: "#9f9fa9", text: "text-zinc-400" },
 };
 
-export const STATUS_CLASS: Record<string, string> = {
-  published: "bg-primary/10 text-primary",
-  draft: "bg-muted text-muted-foreground",
+export const STATUS_DOT: Record<string, string> = {
+  published: "bg-primary-400",
+  draft: "bg-zinc-400",
 };
 
 const isUrl = (value: string) => z.string().url().safeParse(value).success;

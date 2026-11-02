@@ -4,33 +4,16 @@ import type { PropsWithChildren } from "react";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { Sidebar } from "@/components/refine-ui/layout/sidebar";
 import { Header } from "@/components/refine-ui/layout/header";
-import { cn } from "@/lib/utils";
 
 export function Layout({ children }: PropsWithChildren) {
   return (
     <SidebarProvider>
       <Sidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <Header />
-        <main
-          className={cn(
-            "@container/main",
-            "container",
-            "mx-auto",
-            "relative",
-            "w-full",
-            "flex",
-            "flex-col",
-            "flex-1",
-            "px-2",
-            "pt-4",
-            "md:p-4",
-            "lg:px-6",
-            "lg:pt-6",
-          )}
-        >
+        <div className="@container/main relative flex w-full flex-1 flex-col">
           {children}
-        </main>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

@@ -62,7 +62,7 @@ export function WorkflowActions({ resource, id, status }: WorkflowActionsProps) 
 
   return (
     <>
-      <Button size="sm" variant={publishing ? "default" : "outline"} onClick={() => setConfirmOpen(true)}>
+      <Button variant={publishing ? "default" : "outline"} onClick={() => setConfirmOpen(true)}>
         {publishing ? <Globe /> : <Undo2 />}
         {publishing ? "Publicar" : "Retirar del portal"}
       </Button>

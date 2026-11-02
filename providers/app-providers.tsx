@@ -14,7 +14,7 @@ import { accessControlProvider } from "./access-control-provider";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider defaultTheme="light" storageKey="admin-app-theme">
+    <ThemeProvider defaultTheme="dark" storageKey="admin-app-theme-dark">
       <RefineWithNotifications>{children}</RefineWithNotifications>
       <Toaster />
     </ThemeProvider>
