@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@plugin "@tailwindcss/typography";
+
 @custom-variant dark (&:is(.dark *));
 
 /* La rampa de marca y los fondos de panel del portal (my-app/app/globals.css). */
@@ -9,6 +11,9 @@
   --color-primary-300: #88e698;
   --color-primary-400: #4ad56e;
   --color-primary-500: #0bbd50;
+  /* Los del portal: la prosa de la vista previa los usa. */
+  --color-panel: #0d1a19;
+  --color-panel-border: #0f2a1e;
   --animate-trace-draw: trace-draw 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-trace-pulse: trace-pulse 5s linear infinite;
 }

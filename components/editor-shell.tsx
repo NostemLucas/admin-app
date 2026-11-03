@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import { useEffect, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Info, ShieldAlert } from "lucide-react";
 import { FrameCorners } from "@/components/brand/frame-corners";
@@ -58,11 +58,31 @@ interface EditorBarProps {
   status?: string;
   saving: boolean;
   submitLabel: string;
+  /** Hay cambios sin guardar: se avisa aquí y al cerrar la pestaña. */
+  dirty: boolean;
+  preview: ReactNode;
 }
 
-export function EditorBar({ section, href, title, status = "draft", saving, submitLabel }: EditorBarProps) {
+/** Ctrl/Cmd+S guarda, en vez de abrir el diálogo de guardar del navegador. */
+export function saveOnShortcut(event: KeyboardEvent<HTMLFormElement>) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+    event.preventDefault();
+    event.currentTarget.requestSubmit();
+  }
+}
+
+export function EditorBar({ section, href, title, status = "draft", saving, submitLabel, dirty, preview }: EditorBarProps) {
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   return (
     <PageBar title={title} parent={{ label: section, href }} status={status}>
+      {dirty && <span className="hidden font-mono text-xs tracking-widest text-amber-400 uppercase lg:inline">Sin guardar</span>}
+      {preview}
       <Button variant="ghost" className={cn("hidden text-muted-foreground sm:inline-flex", BAR_ACTION)} asChild>
         <Link href={href}>Cancelar</Link>
       </Button>
@@ -149,6 +169,18 @@ interface PropertySelectProps {
   value?: string;
   options: readonly PropertyOption[];
   onChange: (value: string) => void;
+}
+
+export function SourcesInput({ value, ...props }: Omit<ComponentProps<"textarea">, "value"> & { value?: string | string[] | null }) {
+  return (
+    <textarea
+      rows={2}
+      placeholder={"https://...\nhttps://..."}
+      value={Array.isArray(value) ? value.join("\n") : (value ?? "")}
+      className="field-sizing-content min-h-16 w-full resize-none rounded-sm border border-input bg-transparent px-3 py-2 font-mono text-xs leading-relaxed outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      {...props}
+    />
+  );
 }
 
 export function PropertySelect({ label, value, options, onChange }: PropertySelectProps) {

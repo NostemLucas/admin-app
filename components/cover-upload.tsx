@@ -1,63 +1,67 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useInvalidate, useNotification, type BaseKey, type HttpError } from "@refinedev/core";
 import { ImagePlus, Loader2 } from "lucide-react";
+import { FrameCorners } from "@/components/brand/frame-corners";
 import { request } from "@/lib/api-client";
-import { cn } from "@/lib/utils";
 
 /** Los límites de `@UploadImage` en el backend; aquí se avisa antes de subir. */
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 
-const FRAME = "flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed p-4 text-center";
-
-/** Antes de guardar no hay registro al que asociar la imagen. */
-export function CoverPlaceholder() {
-  return (
-    <p className="flex items-center gap-2 text-xs text-muted-foreground">
-      <ImagePlus aria-hidden className="size-4 shrink-0" />
-      Guarda el borrador para subir la portada.
-    </p>
-  );
-}
-
-interface CoverUploadProps {
-  resource: string;
-  id: BaseKey;
-  currentUrl?: string | null;
-  /** Ruta y campo del formulario en el backend: `cover` en publicaciones, `thumbnail` en alertas. */
-  field?: "cover" | "thumbnail";
-}
-
-export function CoverUpload({ resource, id, currentUrl, field = "cover" }: CoverUploadProps) {
-  const input = useRef<HTMLInputElement>(null);
+/**
+ * El backend guarda la imagen en un registro existente. Al crear se guarda en memoria y
+ * se sube después del primer guardado; al editar se sube en cuanto se elige.
+ * `field` es la ruta y el campo: `cover` en publicaciones, `thumbnail` en alertas.
+ */
+export function useCover(resource: string, field: "cover" | "thumbnail", id?: BaseKey) {
+  const [pending, setPending] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const { open } = useNotification();
   const invalidate = useInvalidate();
 
-  function notifyError(message: string, description?: string) {
-    open?.({ type: "error", message, description });
-  }
-
-  async function upload(file: File) {
-    if (!ACCEPTED.includes(file.type)) return notifyError("Formato no admitido", "Usa JPG, PNG o WebP.");
-    if (file.size > MAX_BYTES) return notifyError("Imagen muy pesada", "El máximo es 5 MB.");
-
+  async function upload(file: File, target: BaseKey) {
     const body = new FormData();
     body.append(field, file);
     setUploading(true);
     try {
-      await request(`${resource}/${id}/${field}`, { method: "POST", body });
+      await request(`${resource}/${target}/${field}`, { method: "POST", body });
       open?.({ type: "success", message: "Portada actualizada" });
-      invalidate({ resource, id, invalidates: ["list", "detail"] });
+      invalidate({ resource, id: target, invalidates: ["list", "detail"] });
     } catch (error) {
-      notifyError("No se pudo subir la portada", (error as HttpError).message);
+      open?.({ type: "error", message: "No se pudo subir la portada", description: (error as HttpError).message });
     } finally {
       setUploading(false);
     }
   }
+
+  function choose(file: File) {
+    if (!ACCEPTED.includes(file.type)) return open?.({ type: "error", message: "Formato no admitido", description: "Usa JPG, PNG o WebP." });
+    if (file.size > MAX_BYTES) return open?.({ type: "error", message: "Imagen muy pesada", description: "El máximo es 5 MB." });
+    if (id != null) void upload(file, id);
+    else setPending(file);
+  }
+
+  return { pending, uploading, choose, upload, clear: () => setPending(null) };
+}
+
+interface CoverUploadProps {
+  cover: ReturnType<typeof useCover>;
+  currentUrl?: string | null;
+  /** Color de la marca de la esquina, como en la tarjeta del portal. */
+  ring?: string;
+}
+
+export function CoverUpload({ cover, currentUrl, ring = "#0bbd50" }: CoverUploadProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const { pending, uploading, choose, clear } = cover;
+  const pendingUrl = useMemo(() => (pending ? URL.createObjectURL(pending) : null), [pending]);
+  useEffect(() => () => {
+    if (pendingUrl) URL.revokeObjectURL(pendingUrl);
+  }, [pendingUrl]);
+  const src = pendingUrl ?? currentUrl;
 
   return (
     <div className="flex flex-col gap-2">
@@ -70,7 +74,7 @@ export function CoverUpload({ resource, id, currentUrl, field = "cover" }: Cover
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void upload(file);
+          if (file) choose(file);
         }}
       />
       <button
@@ -81,27 +85,37 @@ export function CoverUpload({ resource, id, currentUrl, field = "cover" }: Cover
         onDrop={(event) => {
           event.preventDefault();
           const file = event.dataTransfer.files[0];
-          if (file) void upload(file);
+          if (file) choose(file);
         }}
-        className={cn(
-          FRAME,
-          "relative overflow-hidden border-input text-muted-foreground transition-colors outline-none hover:border-primary hover:text-foreground focus-visible:border-primary disabled:opacity-60",
-        )}
+        className="group relative flex aspect-video w-full flex-col items-center justify-center gap-2 overflow-hidden border border-border bg-card/70 p-4 text-center text-muted-foreground transition-colors outline-none hover:border-primary-500/45 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
       >
-        {/* Viene del backend, cuyo dominio cambia por entorno: sin optimización de Next. */}
-        {currentUrl && <Image src={currentUrl} alt="Portada actual" fill unoptimized className="object-cover" />}
+        {src && <Image src={src} alt="" fill unoptimized className="object-cover" />}
+        <FrameCorners />
+        <span aria-hidden="true" className="absolute top-0 right-0 flex size-7 items-center justify-center border-b border-l border-white/15 bg-background/70">
+          <span className="size-2 rotate-45" style={{ backgroundColor: ring }} />
+        </span>
         {uploading ? (
-          <Loader2 aria-hidden className="size-5 animate-spin" />
+          <Loader2 aria-hidden className="relative size-5 animate-spin" />
+        ) : src ? (
+          <span className="absolute inset-x-0 bottom-0 bg-background/80 py-1.5 font-mono text-xs tracking-widest text-foreground uppercase opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            Cambiar portada
+          </span>
         ) : (
-          !currentUrl && <ImagePlus aria-hidden className="size-5" />
+          <>
+            <ImagePlus aria-hidden className="size-5" />
+            <span className="font-mono text-xs tracking-widest uppercase">Agregar portada</span>
+            <span className="text-xs">Arrastra una imagen o haz clic</span>
+          </>
         )}
-        {!currentUrl && <span className="text-xs font-medium">Arrastra una imagen o haz clic</span>}
-        {currentUrl && <span className="sr-only">Cambiar portada</span>}
       </button>
-      <p className="text-xs text-muted-foreground">
-        {currentUrl ? "Haz clic en la imagen para cambiarla. " : "Sin portada, el portal usa su imagen por defecto. "}
-        JPG, PNG o WebP, hasta 5 MB.
-      </p>
+      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+        <p>{pending ? "Se subirá al guardar." : src ? "JPG, PNG o WebP, hasta 5 MB." : "Sin imagen, el portal crea una con el título."}</p>
+        {pending && (
+          <button type="button" onClick={clear} className="shrink-0 underline-offset-2 hover:text-foreground hover:underline">
+            Quitar
+          </button>
+        )}
+      </div>
     </div>
   );
 }

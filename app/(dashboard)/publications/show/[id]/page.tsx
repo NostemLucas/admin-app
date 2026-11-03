@@ -1,13 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import { useShow } from "@refinedev/core";
 import { EditButton } from "@/components/refine-ui/buttons/edit";
-import { FrameCorners } from "@/components/brand/frame-corners";
 import { BAR_ACTION, EditorColumns, HeroTitle, PageBar, PanelSection } from "@/components/editor-shell";
 import { HeroMeta, PageHero } from "@/components/page-hero";
 import { Field } from "@/components/field";
-import { MarkdownPreview } from "@/components/markdown-preview";
+import { CoverFigure } from "@/components/cover-figure";
+import { PortalPreview } from "@/components/portal-preview";
+import { PortalProse } from "@/components/portal-prose";
+import { publicationPreviewEntry } from "@/lib/portal-preview";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkflowActions } from "@/components/workflow-actions";
 import { formatDate } from "@/lib/utils";
@@ -25,19 +26,13 @@ export default function PublicationShowPage() {
   return (
     <>
       <PageBar title="Detalle" parent={{ label: "Publicaciones", href: "/publications" }} status={status}>
+        {record && <PortalPreview getEntry={() => publicationPreviewEntry(record)} cover={cover} />}
         {/* El backend no admite editar lo publicado: primero hay que retirarlo. */}
         {status === "draft" && <EditButton variant="ghost" className={BAR_ACTION} recordItemId={record?.id} resource="publications" />}
         {record?.id != null && <WorkflowActions resource="publications" id={record.id} status={status} />}
       </PageBar>
       <PageHero
-        side={
-          cover && (
-            <div className="relative aspect-video border border-border">
-              <FrameCorners />
-              <Image src={cover} alt="Portada" fill unoptimized className="object-cover" />
-            </div>
-          )
-        }
+        side={cover && <CoverFigure src={cover} />}
       >
         {record ? (
           <>
@@ -53,7 +48,7 @@ export default function PublicationShowPage() {
         )}
       </PageHero>
       <EditorColumns
-        main={record && <MarkdownPreview source={(record.content as string) ?? ""} />}
+        main={record && <PortalProse source={(record.content as string) ?? ""} />}
         aside={
           <>
             <PanelSection label="Clasificación">

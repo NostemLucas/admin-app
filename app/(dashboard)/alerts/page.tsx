@@ -6,6 +6,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useTable } from "@refinedev/react-table";
 import { Pencil, Trash } from "lucide-react";
 import { CreateButton } from "@/components/refine-ui/buttons/create";
+import { CoverThumb } from "@/components/cover-figure";
 import { PageBar } from "@/components/editor-shell";
 import { SeverityMeter, SeverityTag, StatusTag } from "@/components/status-tag";
 import { FacetRail } from "@/components/facet-rail";
@@ -25,6 +26,7 @@ interface Alert {
   type: string;
   severity: string;
   status: string;
+  thumbnailPath?: string | null;
 }
 
 const TYPE_OPTIONS = [
@@ -47,6 +49,7 @@ export default function AlertsListPage() {
       {
         id: "title",
         accessorKey: "title",
+        size: 460,
         header: ({ column }) => (
           <div className="flex items-center gap-1">
             <span>Título</span>
@@ -54,13 +57,16 @@ export default function AlertsListPage() {
           </div>
         ),
         cell: ({ row }) => (
-          <div>
-            <Link href={`/alerts/show/${row.original.id}`} className="font-medium text-foreground hover:underline">
-              {row.original.title}
-            </Link>
-            {row.original.cveId && (
-              <div className="font-mono text-xs text-muted-foreground">{row.original.cveId}</div>
-            )}
+          <div className="flex items-center gap-3">
+            <CoverThumb src={row.original.thumbnailPath} />
+            <div className="min-w-0">
+              <Link href={`/alerts/show/${row.original.id}`} className="line-clamp-2 font-medium whitespace-normal text-foreground hover:underline">
+                {row.original.title}
+              </Link>
+              {row.original.cveId && (
+                <div className="font-mono text-xs text-muted-foreground">{row.original.cveId}</div>
+              )}
+            </div>
           </div>
         ),
       },

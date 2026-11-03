@@ -1,22 +1,25 @@
 "use client";
 
-import type { BaseRecord, HttpError } from "@refinedev/core";
+import type { BaseKey, BaseRecord, HttpError } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { CoverPlaceholder, CoverUpload } from "@/components/cover-upload";
+import { CoverUpload, useCover } from "@/components/cover-upload";
 import {
   EditorBar,
   EditorColumns,
   PANEL_LABEL,
   PanelSection,
   PropertySelect,
+  SourcesInput,
   SummaryInput,
   TitleInput,
+  saveOnShortcut,
 } from "@/components/editor-shell";
 import { HeroMeta, PageHero } from "@/components/page-hero";
 import { PortalPreview } from "@/components/portal-preview";
+import { publicationPreviewEntry } from "@/lib/portal-preview";
 import { MarkdownField } from "@/components/markdown-field";
 import {
   CATEGORY_OPTIONS,
@@ -29,25 +32,34 @@ const asText = (value?: string | string[] | null) => (Array.isArray(value) ? val
 
 export function PublicationForm({ action }: { action: "create" | "edit" }) {
   const {
-    refineCore: { onFinish, formLoading, query, id },
+    refineCore: { onFinish, formLoading, query, id, redirect },
     ...form
   } = useForm<BaseRecord, HttpError, PublicationFormData>({
     resolver: zodResolver(publicationSchema),
     defaultValues: { title: "", category: "other", summary: "", content: "", tags: "", sourceUrls: "" },
-    // Al crear se sigue a la edición: la portada solo se puede subir a un registro existente.
-    refineCoreProps: { resource: "publications", action, redirect: "edit" },
+    // Al crear, primero se sube la portada elegida y luego se pasa a la edición.
+    refineCoreProps: { resource: "publications", action, redirect: action === "create" ? false : "edit" },
   });
+  const cover = useCover("publications", "cover", action === "edit" ? id : undefined);
+  const currentCover = query?.data?.data?.coverImagePath as string | null | undefined;
 
-  const [title, summary, category] = form.watch(["title", "summary", "category"]);
+  const category = form.watch("category");
   const categoryLabel = CATEGORY_OPTIONS.find((option) => option.value === category)?.label ?? "";
 
   return (
     <Form {...form}>
       <form
         className="flex flex-1 flex-col"
-        onSubmit={form.handleSubmit((data) =>
-          onFinish(toPublicationPayload(data) as unknown as PublicationFormData).catch(() => undefined),
-        )}
+        onKeyDown={saveOnShortcut}
+        onSubmit={form.handleSubmit(async (data) => {
+          const saved = await onFinish(toPublicationPayload(data) as unknown as PublicationFormData).catch(() => undefined);
+          if (!saved) return;
+          form.reset(form.getValues());
+          if (action !== "create") return;
+          if (cover.pending) await cover.upload(cover.pending, saved.data.id as BaseKey);
+          cover.clear();
+          redirect("edit", saved.data.id);
+        })}
       >
         <EditorBar
           section="Publicaciones"
@@ -56,19 +68,10 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
           status={query?.data?.data?.status as string | undefined}
           saving={formLoading}
           submitLabel={action === "create" ? "Guardar borrador" : "Guardar cambios"}
+          dirty={form.formState.isDirty || Boolean(cover.pending)}
+          preview={<PortalPreview getEntry={() => publicationPreviewEntry(form.getValues())} cover={cover.pending ?? currentCover} />}
         />
-        <PageHero
-          side={
-            <PortalPreview
-              label={categoryLabel}
-              title={title}
-              titlePlaceholder="Título de la publicación"
-              excerpt={summary ?? undefined}
-              excerptPlaceholder="Resumen"
-              footer="Ciberconsejo"
-            />
-          }
-        >
+        <PageHero side={<CoverUpload cover={cover} currentUrl={currentCover} />}>
           <HeroMeta items={[categoryLabel, "Ciberconsejo"]} />
               <FormField
                 control={form.control}
@@ -149,17 +152,6 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
                   )}
                 />
               </PanelSection>
-              <PanelSection label="Portada">
-                {action === "edit" && id != null ? (
-                  <CoverUpload
-                    resource="publications"
-                    id={id}
-                    currentUrl={query?.data?.data?.coverImagePath as string | null | undefined}
-                  />
-                ) : (
-                  <CoverPlaceholder />
-                )}
-              </PanelSection>
               <PanelSection label="Fuentes">
                 <FormField
                   control={form.control}
@@ -168,14 +160,7 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
                     <FormItem>
                       <FormLabel className="sr-only">Fuentes</FormLabel>
                       <FormControl>
-                        <Input
-                          placeholder="https://..., https://..."
-                          name={field.name}
-                          onBlur={field.onBlur}
-                          onChange={field.onChange}
-                          ref={field.ref}
-                          value={asText(field.value)}
-                        />
+                        <SourcesInput name={field.name} onBlur={field.onBlur} onChange={field.onChange} ref={field.ref} value={field.value} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

@@ -6,6 +6,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useTable } from "@refinedev/react-table";
 import { Pencil, Trash } from "lucide-react";
 import { CreateButton } from "@/components/refine-ui/buttons/create";
+import { CoverThumb } from "@/components/cover-figure";
 import { PageBar } from "@/components/editor-shell";
 import { StatusTag } from "@/components/status-tag";
 import { FacetRail } from "@/components/facet-rail";
@@ -26,6 +27,7 @@ interface Publication {
   category: string;
   status: string;
   publishedAt?: string | null;
+  coverImagePath?: string | null;
 }
 
 const CATEGORY_FILTER = CATEGORY_OPTIONS.map((option) => ({ ...option }));
@@ -38,6 +40,7 @@ export default function PublicationsListPage() {
       {
         id: "title",
         accessorKey: "title",
+        size: 460,
         header: ({ column }) => (
           <div className="flex items-center gap-1">
             <span>Título</span>
@@ -45,9 +48,12 @@ export default function PublicationsListPage() {
           </div>
         ),
         cell: ({ row, getValue }) => (
-          <Link href={`/publications/show/${row.original.id}`} className="font-medium text-foreground hover:underline">
-            {getValue<string>()}
-          </Link>
+          <div className="flex items-center gap-3">
+            <CoverThumb src={row.original.coverImagePath} />
+            <Link href={`/publications/show/${row.original.id}`} className="line-clamp-2 min-w-0 font-medium whitespace-normal text-foreground hover:underline">
+              {getValue<string>()}
+            </Link>
+          </div>
         ),
       },
       {

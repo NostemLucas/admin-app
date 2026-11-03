@@ -36,12 +36,12 @@ export const STATUS_DOT: Record<string, string> = {
 
 const isUrl = (value: string) => z.string().url().safeParse(value).success;
 
-/** Las fuentes se editan como texto separado por comas, pero el backend las guarda como lista. */
+/** Las fuentes y etiquetas se editan como texto, una por línea o con comas; el backend guarda una lista. */
 export function toSourceUrlsArray(value?: string | string[] | null): string[] {
   if (Array.isArray(value)) return value;
   return value
     ? value
-        .split(",")
+        .split(/[,\n]/)
         .map((url) => url.trim())
         .filter(Boolean)
     : [];

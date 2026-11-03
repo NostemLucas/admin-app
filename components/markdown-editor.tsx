@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import MDEditor, { commands, type ICommand, type PreviewType } from "@uiw/react-md-editor";
-import { Heading2 } from "lucide-react";
+import { Heading2, Heading3 } from "lucide-react";
+import { PortalProse } from "@/components/portal-prose";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 // Solo lo que se usa al redactar. Las imágenes del contenido aún no tienen subida en el panel.
 const TOOLBAR = [
   { ...commands.title2, icon: <Heading2 size={16} aria-hidden /> },
+  { ...commands.title3, icon: <Heading3 size={16} aria-hidden /> },
   commands.bold,
   commands.italic,
   commands.divider,
@@ -17,6 +19,9 @@ const TOOLBAR = [
   commands.divider,
   commands.link,
   commands.code,
+  commands.codeBlock,
+  commands.table,
+  commands.hr,
 ];
 
 const MODES: { command: ICommand; value: PreviewType; label: string }[] = [
@@ -51,7 +56,8 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
       height={520}
       preview={mode}
       commands={TOOLBAR}
-      extraCommands={modeCommands}
+      extraCommands={[...modeCommands, commands.divider, commands.fullscreen]}
+      components={{ preview: (source) => <PortalProse source={source} /> }}
       visibleDragbar={false}
       textareaProps={{ placeholder: "Escribe el contenido...", "aria-label": "Contenido" }}
     />
