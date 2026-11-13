@@ -205,14 +205,32 @@ export function PropertySelect({ label, value, options, onChange }: PropertySele
 
 const TYPE_ICON: Record<string, typeof Info> = { alert: ShieldAlert, advisory: Info };
 
+interface TypeOption {
+  label: string;
+  hint: string;
+  value: string;
+}
+
 /** Radios nativos: el teclado y los lectores de pantalla funcionan sin código extra. */
-export function TypeChoice({ value, onChange }: { value?: string; onChange: (value: string) => void }) {
+export function TypeChoice({
+  value,
+  onChange,
+  options = ALERT_TYPES,
+  icons = TYPE_ICON,
+  className = "grid-cols-2",
+}: {
+  value?: string;
+  onChange: (value: string) => void;
+  options?: readonly TypeOption[];
+  icons?: Record<string, typeof Info>;
+  className?: string;
+}) {
   return (
-    <fieldset className="grid grid-cols-2 gap-2">
+    <fieldset className={cn("grid gap-2", className)}>
       <legend className="sr-only">Tipo</legend>
-      {ALERT_TYPES.map((option) => {
+      {options.map((option) => {
         const selected = option.value === value;
-        const Icon = TYPE_ICON[option.value];
+        const Icon = icons[option.value];
         return (
           <label
             key={option.value}

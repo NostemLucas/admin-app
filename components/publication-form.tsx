@@ -2,6 +2,7 @@
 
 import type { BaseKey, BaseRecord, HttpError } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
+import { CalendarDays, Lightbulb, Newspaper } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ import {
   SourcesInput,
   SummaryInput,
   TitleInput,
+  TypeChoice,
   saveOnShortcut,
 } from "@/components/editor-shell";
 import { HeroMeta, PageHero } from "@/components/page-hero";
@@ -23,12 +25,18 @@ import { publicationPreviewEntry } from "@/lib/portal-preview";
 import { MarkdownField } from "@/components/markdown-field";
 import {
   CATEGORY_OPTIONS,
+  NO_CATEGORY,
+  PUBLICATION_TYPES,
   publicationSchema,
+  toLocalInput,
   toPublicationPayload,
   type PublicationFormData,
 } from "@/lib/publication-schema";
 
 const asText = (value?: string | string[] | null) => (Array.isArray(value) ? value.join(", ") : (value ?? ""));
+
+const TYPE_ICONS = { tip: Lightbulb, event: CalendarDays, news: Newspaper };
+const TOPIC_OPTIONS = [{ label: "Sin tema", value: NO_CATEGORY }, ...CATEGORY_OPTIONS];
 
 export function PublicationForm({ action }: { action: "create" | "edit" }) {
   const {
@@ -36,15 +44,29 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
     ...form
   } = useForm<BaseRecord, HttpError, PublicationFormData>({
     resolver: zodResolver(publicationSchema),
-    defaultValues: { title: "", category: "other", summary: "", content: "", tags: "", sourceUrls: "" },
+    defaultValues: {
+      title: "",
+      type: "tip",
+      category: "other",
+      summary: "",
+      content: "",
+      tags: "",
+      sourceUrls: "",
+      eventStartsAt: "",
+      eventEndsAt: "",
+      eventLocation: "",
+      eventUrl: "",
+    },
     // Al crear, primero se sube la portada elegida y luego se pasa a la edición.
     refineCoreProps: { resource: "publications", action, redirect: action === "create" ? false : "edit" },
   });
   const cover = useCover("publications", "cover", action === "edit" ? id : undefined);
   const currentCover = query?.data?.data?.coverImagePath as string | null | undefined;
 
+  const type = form.watch("type") ?? "tip";
   const category = form.watch("category");
-  const categoryLabel = CATEGORY_OPTIONS.find((option) => option.value === category)?.label ?? "";
+  const categoryLabel = CATEGORY_OPTIONS.find((option) => option.value === category)?.label;
+  const typeLabel = PUBLICATION_TYPES.find((option) => option.value === type)?.label ?? "Ciberconsejo";
 
   return (
     <Form {...form}>
@@ -72,7 +94,7 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
           preview={<PortalPreview getEntry={() => publicationPreviewEntry(form.getValues())} cover={cover.pending ?? currentCover} />}
         />
         <PageHero side={<CoverUpload cover={cover} currentUrl={currentCover} />}>
-          <HeroMeta items={[categoryLabel, "Ciberconsejo"]} />
+          <HeroMeta items={categoryLabel ? [categoryLabel, typeLabel] : [typeLabel]} />
               <FormField
                 control={form.control}
                 name="title"
@@ -93,7 +115,7 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
                   <FormItem>
                     <FormLabel className="sr-only">Resumen</FormLabel>
                     <FormControl>
-                      <SummaryInput placeholder="Resumen que se muestra en la lista de ciberconsejos." {...field} />
+                      <SummaryInput placeholder="Resumen que se muestra en la lista de publicaciones." {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -118,17 +140,91 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
           }
           aside={
             <>
+              <PanelSection label="Tipo">
+                <FormField
+                  control={form.control}
+                  name="type"
+                  render={({ field }) => (
+                    <TypeChoice
+                      value={field.value ?? "tip"}
+                      onChange={field.onChange}
+                      options={PUBLICATION_TYPES}
+                      icons={TYPE_ICONS}
+                      className="grid-cols-3"
+                    />
+                  )}
+                />
+              </PanelSection>
+              {type === "event" && (
+                <PanelSection label="Evento">
+                  <FormField
+                    control={form.control}
+                    name="eventStartsAt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className={PANEL_LABEL}>Inicio (hora de Bolivia)</FormLabel>
+                        <FormControl>
+                          <Input type="datetime-local" {...field} value={toLocalInput(field.value)} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="eventEndsAt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className={PANEL_LABEL}>Fin (opcional)</FormLabel>
+                        <FormControl>
+                          <Input type="datetime-local" {...field} value={toLocalInput(field.value)} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="eventLocation"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className={PANEL_LABEL}>Lugar o modalidad</FormLabel>
+                        <FormControl>
+                          <Input placeholder="La Paz · Auditorio, o Virtual" {...field} value={field.value ?? ""} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="eventUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className={PANEL_LABEL}>Enlace de inscripción (opcional)</FormLabel>
+                        <FormControl>
+                          <Input type="url" placeholder="https://" {...field} value={field.value ?? ""} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </PanelSection>
+              )}
               <PanelSection label="Clasificación">
                 <FormField
                   control={form.control}
                   name="category"
                   render={({ field }) => (
-                    <PropertySelect
-                      label="Categoría"
-                      value={field.value}
-                      options={CATEGORY_OPTIONS}
-                      onChange={field.onChange}
-                    />
+                    <FormItem>
+                      <PropertySelect
+                        label={type === "tip" ? "Tema" : "Tema (opcional)"}
+                        value={field.value ?? NO_CATEGORY}
+                        options={type === "tip" ? CATEGORY_OPTIONS : TOPIC_OPTIONS}
+                        onChange={field.onChange}
+                      />
+                      <FormMessage />
+                    </FormItem>
                   )}
                 />
                 <FormField

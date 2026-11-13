@@ -12,13 +12,17 @@ import { publicationPreviewEntry } from "@/lib/portal-preview";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkflowActions } from "@/components/workflow-actions";
 import { formatDate } from "@/lib/utils";
-import { CATEGORY_OPTIONS } from "@/lib/publication-schema";
+import { CATEGORY_OPTIONS, PUBLICATION_TYPES, toLocalInput } from "@/lib/publication-schema";
 
 export default function PublicationShowPage() {
   const { query } = useShow({ resource: "publications" });
   const record = query?.data?.data;
   const status = record?.status as string | undefined;
-  const category = CATEGORY_OPTIONS.find((o) => o.value === record?.category)?.label ?? (record?.category as string);
+  const category = CATEGORY_OPTIONS.find((o) => o.value === record?.category)?.label;
+  const type = PUBLICATION_TYPES.find((o) => o.value === (record?.type ?? "tip"))?.label ?? "Ciberconsejo";
+  const isEvent = record?.type === "event";
+  /** Fecha y hora de Bolivia, como se cargó en el formulario. */
+  const eventTime = (value: unknown) => (typeof value === "string" && value ? toLocalInput(value).replace("T", " · ") : "—");
   const cover = record?.coverImagePath as string | null | undefined;
   const tags = (record?.tags as string[] | null) ?? [];
   const sources = (record?.sourceUrls as string[] | null) ?? [];
@@ -36,7 +40,7 @@ export default function PublicationShowPage() {
       >
         {record ? (
           <>
-            <HeroMeta items={[category, "Ciberconsejo"]} />
+            <HeroMeta items={category ? [category, type] : [type]} />
             <HeroTitle>{record.title as string}</HeroTitle>
             <p className="max-w-3xl text-base leading-relaxed text-zinc-300">{record.summary as string}</p>
           </>
@@ -52,10 +56,27 @@ export default function PublicationShowPage() {
         aside={
           <>
             <PanelSection label="Clasificación">
-              <Field label="Categoría">{category}</Field>
+              <Field label="Tipo">{type}</Field>
+              <Field label="Tema">{category ?? "—"}</Field>
               <Field label="Etiquetas">{tags.length ? tags.join(", ") : "—"}</Field>
               <Field label="Publicado">{formatDate(record?.publishedAt as string) ?? "No publicado"}</Field>
             </PanelSection>
+            {isEvent && (
+              <PanelSection label="Evento">
+                <Field label="Inicio">{eventTime(record?.eventStartsAt)}</Field>
+                <Field label="Fin">{eventTime(record?.eventEndsAt)}</Field>
+                <Field label="Lugar">{(record?.eventLocation as string | null) || "—"}</Field>
+                <Field label="Inscripción">
+                  {record?.eventUrl ? (
+                    <a href={record.eventUrl as string} target="_blank" rel="noopener noreferrer" className="break-all text-primary-400 underline underline-offset-2">
+                      {record.eventUrl as string}
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </Field>
+              </PanelSection>
+            )}
             <PanelSection label="Fuentes">
               {sources.length === 0 && <span className="text-sm text-muted-foreground">Sin fuentes</span>}
               {sources.map((url) => (

@@ -26,7 +26,7 @@ export default function AlertShowPage() {
 
   return (
     <>
-      <PageBar title="Detalle" parent={{ label: "Alertas", href: "/alerts" }} status={status}>
+      <PageBar title="Detalle" parent={{ label: "Alertas y avisos", href: "/alerts" }} status={status}>
         {record && <PortalPreview getEntry={() => alertPreviewEntry(record)} cover={cover} />}
         {/* El backend no admite editar lo publicado: primero hay que retirarlo. */}
         {status === "draft" && <EditButton variant="ghost" className={BAR_ACTION} recordItemId={record?.id} resource="alerts" />}

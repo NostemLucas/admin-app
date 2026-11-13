@@ -1,4 +1,5 @@
 import { toSourceUrlsArray } from "./alert-schema";
+import { NO_CATEGORY, toIsoDate } from "./publication-schema";
 
 export const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL?.replace(/\/$/, "");
 
@@ -28,7 +29,12 @@ export function alertPreviewEntry(values: Values): PreviewEntry {
 export function publicationPreviewEntry(values: Values): PreviewEntry {
   return {
     kind: "publication",
-    category: values.category,
+    publicationType: values.type ?? "tip",
+    category: values.category && values.category !== NO_CATEGORY ? values.category : undefined,
+    eventStartsAt: toIsoDate(values.eventStartsAt as string | null) ?? undefined,
+    eventEndsAt: toIsoDate(values.eventEndsAt as string | null) ?? undefined,
+    eventLocation: text(values.eventLocation).trim() || undefined,
+    eventUrl: text(values.eventUrl).trim() || undefined,
     title: text(values.title),
     excerpt: text(values.summary),
     content: text(values.content),

@@ -137,14 +137,14 @@ export default function AlertsListPage() {
 
   return (
     <>
-      <PageBar title="Alertas">
+      <PageBar title="Alertas y avisos">
         <CreateButton resource="alerts" />
       </PageBar>
       <PageHero
         rail={<FacetRail resource="alerts" field="severity" column={severityColumn} cells={SEVERITY_CELLS} />}
       >
         <HeroMeta items={[totalLabel(table.refineCore.tableQuery.data?.total ?? 0), "Portal CSIRT"]} />
-        <HeroTitle>Alertas</HeroTitle>
+        <HeroTitle>Alertas y avisos</HeroTitle>
         <p className="max-w-xl text-base leading-relaxed text-zinc-300">
           Alertas y avisos de seguridad que se publican en el portal. Un borrador no se muestra hasta publicarlo.
         </p>

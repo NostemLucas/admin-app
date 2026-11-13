@@ -19,18 +19,20 @@ import { EditButton } from "@/components/refine-ui/buttons/edit";
 import { DeleteButton } from "@/components/refine-ui/buttons/delete";
 import { formatDate } from "@/lib/utils";
 import { STATUS_OPTIONS } from "@/lib/alert-schema";
-import { CATEGORY_OPTIONS } from "@/lib/publication-schema";
+import { CATEGORY_OPTIONS, PUBLICATION_TYPES } from "@/lib/publication-schema";
 
 interface Publication {
   id: string;
   title: string;
-  category: string;
+  type: string;
+  category: string | null;
   status: string;
   publishedAt?: string | null;
   coverImagePath?: string | null;
 }
 
 const CATEGORY_FILTER = CATEGORY_OPTIONS.map((option) => ({ ...option }));
+const TYPE_FILTER = PUBLICATION_TYPES.map(({ label, value }) => ({ label, value }));
 
 const STATUS_CELLS = [{ label: "Todas" }, ...STATUS_OPTIONS.map((option) => ({ value: option.value, label: option.label }))];
 
@@ -57,11 +59,18 @@ export default function PublicationsListPage() {
         ),
       },
       {
+        id: "type",
+        accessorKey: "type",
+        header: "Tipo",
+        enableSorting: false,
+        cell: ({ getValue }) => PUBLICATION_TYPES.find((o) => o.value === getValue<string>())?.label ?? getValue<string>(),
+      },
+      {
         id: "category",
         accessorKey: "category",
-        header: "Categoría",
+        header: "Tema",
         enableSorting: false,
-        cell: ({ getValue }) => CATEGORY_OPTIONS.find((o) => o.value === getValue<string>())?.label ?? getValue<string>(),
+        cell: ({ getValue }) => CATEGORY_OPTIONS.find((o) => o.value === getValue<string | null>())?.label ?? "—",
       },
       {
         id: "status",
@@ -109,6 +118,7 @@ export default function PublicationsListPage() {
     },
   });
 
+  const typeColumn = table.reactTable.getColumn("type");
   const categoryColumn = table.reactTable.getColumn("category");
   const statusColumn = table.reactTable.getColumn("status");
 
@@ -118,15 +128,16 @@ export default function PublicationsListPage() {
         <CreateButton resource="publications" />
       </PageBar>
       <PageHero rail={<FacetRail resource="publications" field="status" column={statusColumn} cells={STATUS_CELLS} />}>
-        <HeroMeta items={[totalLabel(table.refineCore.tableQuery.data?.total ?? 0), "Ciberconsejos"]} />
+        <HeroMeta items={[totalLabel(table.refineCore.tableQuery.data?.total ?? 0), "Ciberconsejos, eventos y noticias"]} />
         <HeroTitle>Publicaciones</HeroTitle>
         <p className="max-w-xl text-base leading-relaxed text-zinc-300">
-          Ciberconsejos que se publican en el portal. Un borrador no se muestra hasta publicarlo.
+          Ciberconsejos, eventos y noticias que se publican en el portal. Un borrador no se muestra hasta publicarlo.
         </p>
       </PageHero>
       <div className="flex flex-1 flex-col gap-4 px-4 py-6 lg:px-8">
         <div className="flex flex-wrap gap-2">
-          <FacetFilter column={categoryColumn} title="Categoría" options={CATEGORY_FILTER} />
+          <FacetFilter column={typeColumn} title="Tipo" options={TYPE_FILTER} />
+          <FacetFilter column={categoryColumn} title="Tema" options={CATEGORY_FILTER} />
         </div>
         <DataTable table={table} />
       </div>

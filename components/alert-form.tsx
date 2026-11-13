@@ -87,7 +87,7 @@ export function AlertForm({ action }: { action: "create" | "edit" }) {
         })}
       >
         <EditorBar
-          section="Alertas"
+          section="Alertas y avisos"
           href="/alerts"
           title={action === "create" ? "Nueva alerta" : "Editar alerta"}
           status={query?.data?.data?.status as string | undefined}

@@ -39,7 +39,7 @@ function RefineWithNotifications({ children }: { children: React.ReactNode }) {
           create: "/alerts/create",
           edit: "/alerts/edit/:id",
           show: "/alerts/show/:id",
-          meta: { label: "Alertas", icon: <ShieldAlert className="h-4 w-4" /> },
+          meta: { label: "Alertas y avisos", icon: <ShieldAlert className="h-4 w-4" /> },
         },
         {
           name: "publications",
