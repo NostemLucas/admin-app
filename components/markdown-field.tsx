@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import "@uiw/react-md-editor/markdown-editor.css";
 import { FrameCorners } from "@/components/brand/frame-corners";
+import type { ImageUploadTarget } from "@/components/markdown-editor";
 
 const MarkdownEditor = dynamic(() => import("@/components/markdown-editor"), {
   ssr: false,
@@ -13,6 +14,7 @@ const MarkdownEditor = dynamic(() => import("@/components/markdown-editor"), {
 interface MarkdownFieldProps {
   value?: string;
   onChange?: (value?: string) => void;
+  uploadTo?: ImageUploadTarget;
 }
 
 /** Palabras por minuto y títulos con la misma cuenta que usa el portal. */
@@ -25,12 +27,12 @@ function measure(value = "") {
   };
 }
 
-export function MarkdownField({ value, onChange }: MarkdownFieldProps) {
+export function MarkdownField({ value, onChange, uploadTo }: MarkdownFieldProps) {
   const { words, minutes, sections } = measure(value);
   return (
     <div data-color-mode="dark" className="relative border border-border bg-card">
       <FrameCorners />
-      <MarkdownEditor value={value} onChange={onChange} />
+      <MarkdownEditor value={value} onChange={onChange} uploadTo={uploadTo} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-3 py-2 font-mono text-xs tracking-wider text-muted-foreground uppercase">
         <span>{words} {words === 1 ? "palabra" : "palabras"}</span>
         <span>{minutes} min de lectura</span>

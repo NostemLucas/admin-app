@@ -131,7 +131,7 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="sr-only">Contenido</FormLabel>
-                    <MarkdownField value={field.value} onChange={field.onChange} />
+                    <MarkdownField value={field.value} onChange={field.onChange} uploadTo={{ resource: "publications", id: action === "edit" ? id : undefined }} />
                     <FormMessage />
                   </FormItem>
                 )}
