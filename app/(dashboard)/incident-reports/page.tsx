@@ -54,7 +54,7 @@ export default function IncidentReportsListPage() {
       {
         id: "ticketNumber",
         accessorKey: "ticketNumber",
-        header: "Ticket",
+        header: "N.º de reporte",
         cell: ({ getValue }) => <span className="font-mono text-sm font-semibold">{getValue<string>()}</span>,
       },
       {
@@ -144,8 +144,8 @@ export default function IncidentReportsListPage() {
         <HeroMeta items={[totalLabel(table.refineCore.tableQuery.data?.total ?? 0), "Formulario del portal"]} />
         <HeroTitle>Reportes de incidentes</HeroTitle>
         <p className="max-w-xl text-base leading-relaxed text-zinc-300">
-          Reportes enviados desde el portal. Los datos de contacto y la descripción llegan solo al correo del CSIRT, con el
-          mismo número de ticket; aquí se sigue su estado.
+          Reportes enviados desde el portal. El número de reporte es el del formulario; el ticket de atención lo asigna RT
+          al recibir el correo, que llega con los datos de contacto y la descripción. Aquí se sigue el estado.
         </p>
       </PageHero>
       <div className="flex flex-1 flex-col gap-4 px-4 py-6 lg:px-8">
