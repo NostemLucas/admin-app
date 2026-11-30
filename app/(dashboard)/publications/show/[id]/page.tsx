@@ -11,6 +11,7 @@ import { PortalProse } from "@/components/portal-prose";
 import { publicationPreviewEntry } from "@/lib/portal-preview";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkflowActions } from "@/components/workflow-actions";
+import { SendSampleEmail } from "@/components/send-sample-email";
 import { formatDate } from "@/lib/utils";
 import { CATEGORY_OPTIONS, PUBLICATION_TYPES, toLocalInput } from "@/lib/publication-schema";
 
@@ -33,6 +34,7 @@ export default function PublicationShowPage() {
         {record && <PortalPreview getEntry={() => publicationPreviewEntry(record)} cover={cover} />}
         {/* El backend no admite editar lo publicado: primero hay que retirarlo. */}
         {status === "draft" && <EditButton variant="ghost" className={BAR_ACTION} recordItemId={record?.id} resource="publications" />}
+        {record?.id != null && <SendSampleEmail resource="publications" id={record.id} />}
         {record?.id != null && <WorkflowActions resource="publications" id={record.id} status={status} />}
       </PageBar>
       <PageHero

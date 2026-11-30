@@ -1,27 +1,34 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { readSessionToken } from "@/lib/session-token";
+import { SESSION_COOKIE, clientIp } from "@/lib/session";
 
 const API_URL = process.env.BACKEND_API_URL;
 
 /** Solo se reenvía lo que el panel gestiona; el resto del backend no se alcanza por aquí. */
 const ALLOWED_RESOURCES = new Set(["alerts", "publications"]);
+/** Gestión de usuarios (plugin admin de Better Auth). El backend exige rol admin en cada una. */
+const ADMIN_OPERATIONS = new Set(["create-user", "set-role", "ban-user", "unban-user", "revoke-user-sessions"]);
 
 function isAllowed(path: string[], method: string) {
   // `params` llega decodificado: %2e%2e se vuelve «..» y escaparía de la lista permitida.
   if (path.some((segment) => segment === "." || segment === "..")) return false;
-  // De auth solo hace falta el perfil con los permisos del usuario.
-  if (path[0] === "auth") return method === "GET" && path.length === 2 && path[1] === "me";
-  return ALLOWED_RESOURCES.has(path[0]);
+  // Perfil y permisos del usuario.
+  if (path[0] === "me") return method === "GET" && path.length === 1;
+  // Listado de usuarios: solo lectura; los cambios van por auth/admin.
+  if (path[0] === "users") return method === "GET" && path.length <= 2;
+  if (path[0] === "auth") {
+    return method === "POST" && path.length === 3 && path[1] === "admin" && ADMIN_OPERATIONS.has(path[2]!);
+  }
+  return ALLOWED_RESOURCES.has(path[0]!);
 }
 
-function fail(status: number, message: string, code?: string) {
-  return NextResponse.json({ message, code }, { status });
+function fail(status: number, message: string, error?: string) {
+  return NextResponse.json({ message, error }, { status });
 }
 
 /**
- * El navegador habla solo con este endpoint. El servidor descifra la sesión y agrega el
- * token, de modo que ni el token ni la dirección de la API llegan al cliente. (Las imágenes
- * subidas sí traen su URL pública: el navegador las descarga directo de `/uploads`.)
+ * El navegador habla solo con este endpoint. El servidor lee la sesión de su cookie httpOnly
+ * y agrega el token, de modo que ni el token ni la dirección de la API llegan al cliente.
+ * (Las imágenes subidas sí traen su URL pública: el navegador las descarga directo de `/uploads`.)
  */
 async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   if (!API_URL) return fail(503, "BACKEND_API_URL no está configurada");
@@ -34,25 +41,23 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
     return fail(403, "Origen no permitido");
   }
 
-  const token = await readSessionToken(req);
-  if (!token?.accessToken) return fail(401, "Sesión requerida");
-  // El navegador lo ve como señal para renovar la sesión y reintentar (`data-provider`).
-  if (token.error || (token.expiresAt && Date.now() / 1000 >= token.expiresAt)) {
-    return fail(401, "Sesión vencida", "token_expired");
-  }
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  if (!token) return fail(401, "Sesión requerida");
 
   const body = req.method === "GET" ? undefined : await req.arrayBuffer();
   const hasBody = Boolean(body?.byteLength);
   const contentType = req.headers.get("content-type");
+  const ip = clientIp(req.headers);
   const url = `${API_URL.replace(/\/$/, "")}/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
 
   try {
     const upstream = await fetch(url, {
       method: req.method,
       headers: {
-        Authorization: `Bearer ${token.accessToken}`,
+        Authorization: `Bearer ${token}`,
         Accept: "application/json",
         ...(hasBody && contentType ? { "Content-Type": contentType } : {}),
+        ...(ip ? { "X-Forwarded-For": ip } : {}),
       },
       body: hasBody ? body : undefined,
       // Un redirect llevaría el token a otra dirección.

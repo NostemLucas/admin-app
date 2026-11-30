@@ -75,8 +75,12 @@ export const dataProvider: DataProvider = {
   },
 
   /** Acciones que no son CRUD, como `alerts/:id/toggle-publish`. */
-  custom: async ({ url, method }) => {
-    const { data } = await request<ItemResponse<unknown>>(url, { method: method.toUpperCase() });
-    return { data: data as never };
+  custom: async ({ url, method, payload }) => {
+    const res = await request<ItemResponse<unknown> | Record<string, unknown>>(url, {
+      method: method.toUpperCase(),
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
+    });
+    // Better Auth (auth/admin/*) no envuelve sus respuestas en `{ data }`.
+    return { data: ((res as ItemResponse<unknown>)?.data ?? res) as never };
   },
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ShieldAlert, Newspaper } from "lucide-react";
+import { ShieldAlert, Newspaper, Users } from "lucide-react";
 import { Refine } from "@refinedev/core";
 import routerProvider from "@refinedev/nextjs-router/app";
 import { ThemeProvider } from "@/components/refine-ui/theme/theme-provider";
@@ -48,6 +48,12 @@ function RefineWithNotifications({ children }: { children: React.ReactNode }) {
           edit: "/publications/edit/:id",
           show: "/publications/show/:id",
           meta: { label: "Publicaciones", icon: <Newspaper className="h-4 w-4" /> },
+        },
+        {
+          // Solo admin la ve: el menú se filtra con los permisos de Casbin (User:read).
+          name: "users",
+          list: "/users",
+          meta: { label: "Usuarios", icon: <Users className="h-4 w-4" /> },
         },
       ]}
       options={{

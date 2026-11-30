@@ -12,6 +12,7 @@ import { alertPreviewEntry } from "@/lib/portal-preview";
 import { HeroMeta, PageHero } from "@/components/page-hero";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkflowActions } from "@/components/workflow-actions";
+import { SendSampleEmail } from "@/components/send-sample-email";
 import { SEVERITY_META, SEVERITY_OPTIONS } from "@/lib/alert-schema";
 import { formatDate } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ export default function AlertShowPage() {
         {record && <PortalPreview getEntry={() => alertPreviewEntry(record)} cover={cover} />}
         {/* El backend no admite editar lo publicado: primero hay que retirarlo. */}
         {status === "draft" && <EditButton variant="ghost" className={BAR_ACTION} recordItemId={record?.id} resource="alerts" />}
+        {record?.id != null && <SendSampleEmail resource="alerts" id={record.id} />}
         {record?.id != null && <WorkflowActions resource="alerts" id={record.id} status={status} />}
       </PageBar>
       <PageHero

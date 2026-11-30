@@ -1,58 +1,129 @@
 "use client";
 
-import Image from "next/image";
-import { useLogin } from "@refinedev/core";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import { ArrowRight, Loader2, ShieldCheck } from "lucide-react";
-import { CircuitTraces } from "@/components/brand/circuit-traces";
-import { FrameCorners } from "@/components/brand/frame-corners";
-import { GridTexture } from "@/components/brand/grid-texture";
+import { AuthShell, FormError } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { TWO_FACTOR_SETUP_PATH, sessionAction, type ApiError } from "@/lib/api-client";
+
+type Step = "password" | "code";
 
 export default function LoginPage() {
-  const { mutate: login, isPending } = useLogin();
+  const router = useRouter();
+  const [step, setStep] = useState<Step>("password");
+  const [useBackup, setUseBackup] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(action: () => Promise<void>) {
+    setPending(true);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError((e as ApiError).message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function submitPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    return run(async () => {
+      const { twoFactor } = await sessionAction<{ twoFactor: boolean }>("login", {
+        email: form.get("email"),
+        password: form.get("password"),
+      });
+      // Sin 2FA todavía: la cuenta entra solo para configurarlo.
+      if (twoFactor) setStep("code");
+      else router.replace(TWO_FACTOR_SETUP_PATH);
+    });
+  }
+
+  function submitCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const code = String(new FormData(event.currentTarget).get("code") ?? "").replace(/\s/g, "");
+    return run(async () => {
+      await sessionAction("verify", { code, method: useBackup ? "backup" : "totp" });
+      router.replace("/");
+    });
+  }
+
+  if (step === "code") {
+    return (
+      <AuthShell
+        title="Verificación en dos pasos"
+        description={
+          useBackup
+            ? "Escribe uno de tus códigos de respaldo. Cada código sirve una sola vez."
+            : "Escribe el código de 6 dígitos de tu aplicación de autenticación."
+        }
+      >
+        <form onSubmit={submitCode} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="code">{useBackup ? "Código de respaldo" : "Código"}</Label>
+            <Input
+              key={useBackup ? "backup" : "totp"}
+              id="code"
+              name="code"
+              required
+              autoFocus
+              autoComplete="one-time-code"
+              inputMode={useBackup ? "text" : "numeric"}
+              pattern={useBackup ? undefined : "[0-9 ]{6,7}"}
+              className="h-11 font-mono tracking-[0.3em]"
+            />
+          </div>
+          <FormError message={error} />
+          <Button type="submit" className="h-11 w-full" disabled={pending}>
+            {pending ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
+            Verificar
+          </Button>
+        </form>
+        <div className="flex flex-col gap-2 text-sm">
+          <button type="button" className="text-left text-primary hover:underline" onClick={() => setUseBackup(!useBackup)}>
+            {useBackup ? "Usar el código de la aplicación" : "No tengo mi teléfono: usar un código de respaldo"}
+          </button>
+          <button
+            type="button"
+            className="text-left text-muted-foreground hover:underline"
+            onClick={() => {
+              setStep("password");
+              setError(null);
+            }}
+          >
+            Volver
+          </button>
+        </div>
+      </AuthShell>
+    );
+  }
 
   return (
-    <div className="grid min-h-svh lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-      <div className="relative isolate flex flex-col justify-between gap-16 overflow-hidden border-b border-border p-8 lg:border-r lg:border-b-0 lg:p-12">
-        <GridTexture className="-z-10" />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_70%_45%,color-mix(in_oklab,var(--color-primary-500)_16%,transparent),transparent_60%)]"
-        />
-        <CircuitTraces className="inset-0 -z-10 hidden lg:block" />
-        <div className="flex items-center gap-2.5">
-          <Image src="/logo.png" alt="" width={32} height={32} className="object-contain" />
-          <span className="font-display text-sm font-semibold">AGETIC CSIRT</span>
+    <AuthShell title="Iniciar sesión" description="Ingresa con tu cuenta del panel.">
+      <form onSubmit={submitPassword} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="email">Correo</Label>
+          <Input id="email" name="email" type="email" required autoComplete="username" autoFocus className="h-11" />
         </div>
-        <div className="max-w-xl">
-          <h1 className="font-display text-4xl leading-[1.02] font-bold tracking-tighter text-balance md:text-6xl">
-            Centro de Operaciones de Ciberseguridad
-          </h1>
-          <p className="mt-5 max-w-[44ch] text-base leading-relaxed text-zinc-300">
-            Panel interno para gestionar alertas, avisos y publicaciones del portal nacional de respuesta a incidentes.
-          </p>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="password">Contraseña</Label>
+          <Input id="password" name="password" type="password" required autoComplete="current-password" className="h-11" />
         </div>
-      </div>
-
-      <div className="flex items-center justify-center p-8">
-        <main className="relative flex w-full max-w-sm flex-col gap-6 border border-border bg-card p-8">
-          <FrameCorners />
-          <div className="flex flex-col gap-2">
-            <h2 className="font-display text-2xl font-bold tracking-tight">Iniciar sesión</h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Se te va a redirigir a Authentik para autenticarte con tu cuenta institucional.
-            </p>
-          </div>
-          <Button className="h-11 w-full" disabled={isPending} onClick={() => login({})}>
-            {isPending ? <Loader2 className="animate-spin" /> : <ArrowRight />}
-            Continuar con Authentik
-          </Button>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck aria-hidden className="size-3.5 shrink-0" />
-            Conexión cifrada · SSO institucional
-          </p>
-        </main>
-      </div>
-    </div>
+        <FormError message={error} />
+        <Button type="submit" className="h-11 w-full" disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : <ArrowRight />}
+          Continuar
+        </Button>
+      </form>
+      <Link href="/recuperar" className="text-sm text-primary hover:underline">
+        ¿Olvidaste tu contraseña?
+      </Link>
+    </AuthShell>
   );
 }

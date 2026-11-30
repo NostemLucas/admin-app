@@ -1,10 +1,10 @@
 import type { AccessControlProvider } from "@refinedev/core";
-import { request } from "@/lib/api-client";
+import { fetchMe } from "@/lib/api-client";
 
 type Permissions = Record<string, string[]>;
 
 /** Nombre de cada recurso en las políticas del backend (Casbin). */
-const SUBJECTS: Record<string, string> = { alerts: "Alert", publications: "Publication" };
+const SUBJECTS: Record<string, string> = { alerts: "Alert", publications: "Publication", users: "User" };
 const ACTIONS: Record<string, string> = {
   list: "read",
   show: "read",
@@ -16,8 +16,8 @@ const ACTIONS: Record<string, string> = {
 
 let snapshot: Promise<Permissions> | null = null;
 function loadPermissions() {
-  snapshot ??= request<{ data: { permissions: Permissions } }>("auth/me")
-    .then(({ data }) => data.permissions)
+  snapshot ??= fetchMe()
+    .then((me) => me.permissions)
     .catch((error) => {
       snapshot = null;
       throw error;
@@ -25,10 +25,15 @@ function loadPermissions() {
   return snapshot;
 }
 
+/** Al cerrar sesión: el próximo usuario de esta pestaña no debe heredar estos permisos. */
+export function clearPermissions() {
+  snapshot = null;
+}
+
 /**
  * Oculta lo que el rol no puede hacer, con los permisos que el backend entrega en
- * `/auth/me`. Es solo para la interfaz: quien decide de verdad es el backend en cada
- * petición. Por eso, si `/auth/me` falla no se oculta nada: el backend sigue rechazando.
+ * `/me`. Es solo para la interfaz: quien decide de verdad es el backend en cada
+ * petición. Por eso, si `/me` falla no se oculta nada: el backend sigue rechazando.
  */
 export const accessControlProvider: AccessControlProvider = {
   can: async ({ resource, action }) => {

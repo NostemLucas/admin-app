@@ -3,6 +3,7 @@
 import React from "react";
 import {
   useMenu,
+  CanAccess,
   useLink,
   useRefineOptions,
   type TreeMenuItem,
@@ -63,11 +64,15 @@ export function Sidebar() {
         )}
       >
         {menuItems.map((item: TreeMenuItem) => (
-          <SidebarItem
+          // Oculta lo que el rol no puede listar (permisos de Casbin vía accessControlProvider).
+          <CanAccess
             key={item.key || item.name}
-            item={item}
-            selectedKey={selectedKey}
-          />
+            resource={item.name}
+            action="list"
+            fallback={null}
+          >
+            <SidebarItem item={item} selectedKey={selectedKey} />
+          </CanAccess>
         ))}
       </ShadcnSidebarContent>
       <SidebarFooter />
