@@ -11,7 +11,7 @@ export function Layout({ children }: PropsWithChildren) {
       <Sidebar />
       <SidebarInset className="min-w-0">
         <Header />
-        <div className="@container/main relative flex w-full flex-1 flex-col">
+        <div className="relative flex w-full flex-1 flex-col">
           {children}
         </div>
       </SidebarInset>

@@ -163,6 +163,12 @@
   font-size: 0.9375rem;
 }
 
+/* En pantalla completa el editor flota sobre la página: el fondo transparente de arriba
+   dejaba ver todo lo de atrás. */
+[data-color-mode] .w-md-editor.w-md-editor-fullscreen {
+  background-color: var(--background);
+}
+
 /* El borde y las marcas de las esquinas los pone el contenedor (markdown-field.tsx). */
 [data-color-mode] .w-md-editor {
   --md-editor-font-family: var(--font-sans);
