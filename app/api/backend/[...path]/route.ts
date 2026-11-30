@@ -4,7 +4,7 @@ import { SESSION_COOKIE, clientIp } from "@/lib/session";
 const API_URL = process.env.BACKEND_API_URL;
 
 /** Solo se reenvía lo que el panel gestiona; el resto del backend no se alcanza por aquí. */
-const ALLOWED_RESOURCES = new Set(["alerts", "publications"]);
+const ALLOWED_RESOURCES = new Set(["alerts", "publications", "incident-reports"]);
 /** Gestión de usuarios (plugin admin de Better Auth). El backend exige rol admin en cada una. */
 const ADMIN_OPERATIONS = new Set(["create-user", "set-role", "ban-user", "unban-user", "revoke-user-sessions"]);
 

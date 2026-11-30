@@ -150,7 +150,8 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
                       onChange={field.onChange}
                       options={PUBLICATION_TYPES}
                       icons={TYPE_ICONS}
-                      className="grid-cols-3"
+                      // Tres tarjetas en la columna lateral no caben («CIBERCONSEJO» se salía): filas.
+                      className="grid-cols-1 [&>label]:flex-row [&>label]:items-center [&>label]:gap-3"
                     />
                   )}
                 />

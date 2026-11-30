@@ -4,7 +4,12 @@ import { fetchMe } from "@/lib/api-client";
 type Permissions = Record<string, string[]>;
 
 /** Nombre de cada recurso en las políticas del backend (Casbin). */
-const SUBJECTS: Record<string, string> = { alerts: "Alert", publications: "Publication", users: "User" };
+const SUBJECTS: Record<string, string> = {
+  alerts: "Alert",
+  publications: "Publication",
+  "incident-reports": "IncidentReport",
+  users: "User",
+};
 const ACTIONS: Record<string, string> = {
   list: "read",
   show: "read",
