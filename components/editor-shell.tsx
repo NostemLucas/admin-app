@@ -61,6 +61,8 @@ interface EditorBarProps {
   /** Hay cambios sin guardar: se avisa aquí y al cerrar la pestaña. */
   dirty: boolean;
   preview: ReactNode;
+  /** Botón Publicar (solo al editar un registro guardado). */
+  publish?: ReactNode;
 }
 
 /** Ctrl/Cmd+S guarda, en vez de abrir el diálogo de guardar del navegador. */
@@ -71,7 +73,7 @@ export function saveOnShortcut(event: KeyboardEvent<HTMLFormElement>) {
   }
 }
 
-export function EditorBar({ section, href, title, status = "draft", saving, submitLabel, dirty, preview }: EditorBarProps) {
+export function EditorBar({ section, href, title, status = "draft", saving, submitLabel, dirty, preview, publish }: EditorBarProps) {
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -86,9 +88,10 @@ export function EditorBar({ section, href, title, status = "draft", saving, subm
       <Button variant="ghost" className={cn("hidden text-muted-foreground sm:inline-flex", BAR_ACTION)} asChild>
         <Link href={href}>Cancelar</Link>
       </Button>
-      <Button type="submit" disabled={saving}>
+      <Button type="submit" variant={publish ? "outline" : "default"} disabled={saving}>
         {saving ? "Guardando..." : submitLabel}
       </Button>
+      {publish}
     </PageBar>
   );
 }

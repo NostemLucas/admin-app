@@ -21,6 +21,7 @@ import {
 } from "@/components/editor-shell";
 import { HeroMeta, PageHero } from "@/components/page-hero";
 import { PortalPreview } from "@/components/portal-preview";
+import { WorkflowActions } from "@/components/workflow-actions";
 import { publicationPreviewEntry } from "@/lib/portal-preview";
 import { MarkdownField } from "@/components/markdown-field";
 import {
@@ -91,6 +92,17 @@ export function PublicationForm({ action }: { action: "create" | "edit" }) {
           saving={formLoading}
           submitLabel={action === "create" ? "Guardar borrador" : "Guardar cambios"}
           dirty={form.formState.isDirty || Boolean(cover.pending)}
+          publish={
+            action === "edit" && id != null ? (
+              <WorkflowActions
+                resource="publications"
+                id={id}
+                status={query?.data?.data?.status as string | undefined}
+                disabledReason={form.formState.isDirty || cover.pending ? "Guarda los cambios antes de publicar" : undefined}
+                onDone={() => redirect("show", id)}
+              />
+            ) : undefined
+          }
           preview={<PortalPreview getEntry={() => publicationPreviewEntry(form.getValues())} cover={cover.pending ?? currentCover} />}
         />
         <PageHero side={<CoverUpload cover={cover} currentUrl={currentCover} />}>

@@ -24,6 +24,7 @@ import {
 } from "@/components/editor-shell";
 import { HeroMeta, PageHero } from "@/components/page-hero";
 import { PortalPreview } from "@/components/portal-preview";
+import { WorkflowActions } from "@/components/workflow-actions";
 import { alertPreviewEntry } from "@/lib/portal-preview";
 import { MarkdownField } from "@/components/markdown-field";
 import { cn } from "@/lib/utils";
@@ -94,6 +95,17 @@ export function AlertForm({ action }: { action: "create" | "edit" }) {
           saving={formLoading}
           submitLabel={action === "create" ? "Guardar borrador" : "Guardar cambios"}
           dirty={form.formState.isDirty || Boolean(cover.pending)}
+          publish={
+            action === "edit" && id != null ? (
+              <WorkflowActions
+                resource="alerts"
+                id={id}
+                status={query?.data?.data?.status as string | undefined}
+                disabledReason={form.formState.isDirty || cover.pending ? "Guarda los cambios antes de publicar" : undefined}
+                onDone={() => redirect("show", id)}
+              />
+            ) : undefined
+          }
           preview={<PortalPreview getEntry={() => alertPreviewEntry(form.getValues())} cover={cover.pending ?? currentCover} />}
         />
         <PageHero

@@ -17,6 +17,10 @@ interface WorkflowActionsProps {
   resource: string;
   id: BaseKey;
   status?: string;
+  /** Si se indica, el botón queda desactivado y se muestra este motivo (p. ej. cambios sin guardar). */
+  disabledReason?: string;
+  /** Después de publicar o retirar (el editor lleva al detalle: lo publicado no se edita). */
+  onDone?: () => void;
 }
 
 /**
@@ -24,7 +28,7 @@ interface WorkflowActionsProps {
  * (`POST /:id/toggle-publish`). Las dos direcciones cambian lo que ve el público,
  * así que ambas piden confirmación. Se oculta si el rol no tiene permiso de publicar.
  */
-export function WorkflowActions({ resource, id, status }: WorkflowActionsProps) {
+export function WorkflowActions({ resource, id, status, disabledReason, onDone }: WorkflowActionsProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { data: access } = useCan({ resource, action: "publish" });
   const { mutation } = useCustomMutation();
@@ -54,6 +58,7 @@ export function WorkflowActions({ resource, id, status }: WorkflowActionsProps) 
       {
         onSuccess: () => {
           invalidate({ resource, id, invalidates: ["list", "detail"] });
+          onDone?.();
         },
         onSettled: () => setConfirmOpen(false),
       },
@@ -62,10 +67,18 @@ export function WorkflowActions({ resource, id, status }: WorkflowActionsProps) 
 
   return (
     <>
-      <Button variant={publishing ? "default" : "outline"} onClick={() => setConfirmOpen(true)}>
-        {publishing ? <Globe /> : <Undo2 />}
-        {publishing ? "Publicar" : "Retirar del portal"}
-      </Button>
+      {/* type="button": dentro del formulario del editor, si no, enviaría el formulario. */}
+      <span title={disabledReason}>
+        <Button
+          type="button"
+          variant={publishing ? "default" : "outline"}
+          disabled={Boolean(disabledReason)}
+          onClick={() => setConfirmOpen(true)}
+        >
+          {publishing ? <Globe /> : <Undo2 />}
+          {publishing ? "Publicar" : "Retirar del portal"}
+        </Button>
+      </span>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
